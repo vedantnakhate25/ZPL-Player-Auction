@@ -35,7 +35,7 @@ function PreAuctionSlideshowComponent({
         title: 'Last Year Defending Champions 🏆',
         category: 'champion',
         url: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=1200&auto=format&fit=crop&q=80',
-        caption: 'Honoring the reigning champions of Zhep Krida Mandal Cricket League'
+        caption: 'Honoring the reigning champions of Zep Krida Mandal Cricket League'
       });
 
       teams.forEach((team) => {
@@ -52,7 +52,7 @@ function PreAuctionSlideshowComponent({
     // CONCLUDING SOCIAL MEDIA SHOWCASE SLIDE
     list.push({
       id: 'social-follow-finale-slide',
-      title: 'Follow Zhep Krida Mandal on Social Media',
+      title: 'Follow Zep Krida Mandal on Social Media',
       category: 'custom',
       url: 'social-slide',
       caption: 'Official Instagram & Facebook Channels • Live Auction Scores, Roster Announcements & Photos'
@@ -204,7 +204,7 @@ function PreAuctionSlideshowComponent({
                       </div>
                       <div className="text-left">
                         <span className="text-[10px] font-black uppercase tracking-widest text-[#f5d77f] block">
-                          Zhep Krida Mandal
+                          Zep Krida Mandal
                         </span>
                         <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
                           Connect With Us

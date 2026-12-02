@@ -371,14 +371,36 @@ function TeamPurseBoardComponent({
                     return (
                       <div
                         key={player.id}
-                        className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#060c16] border border-[#13243f] hover:border-[#f5d77f]/40 transition-colors shadow-xs"
+                        className="relative overflow-hidden flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#060c16] border border-[#13243f] hover:border-[#f5d77f]/40 transition-colors shadow-xs"
                       >
+                        {/* Subtle continuous animated player row sheen */}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden"
+                        >
+                          <div
+                            className="animate-player-spotlight absolute -inset-4 opacity-50"
+                            style={{
+                              background:
+                                'radial-gradient(ellipse 65% 80% at 14% 50%, rgba(245,215,127,0.16) 0%, rgba(25,49,85,0.14) 52%, transparent 80%)'
+                            }}
+                          />
+                          <div
+                            className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
+                            style={{
+                              background:
+                                'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.10) 50%, transparent 100%)'
+                            }}
+                          />
+                        </div>
+
                         {/* Player Photo & Details */}
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="relative z-10 flex items-center gap-3 min-w-0">
                           <img
                             src={player.photoUrl}
                             alt={player.name}
-                            className="w-11 h-11 rounded-xl object-cover border border-[#13243f] bg-[#081220] shrink-0 shadow-xs"
+                            referrerPolicy="no-referrer"
+                            className="w-11 h-11 rounded-xl object-cover border border-[#f5d77f]/35 bg-[#081220] shrink-0 shadow-xs"
                             onError={(e) => {
                               (e.target as HTMLElement).style.display = 'none';
                             }}
@@ -401,7 +423,7 @@ function TeamPurseBoardComponent({
                         </div>
 
                         {/* Sold Price */}
-                        <div className="text-right shrink-0">
+                        <div className="relative z-10 text-right shrink-0">
                           <div className="px-2.5 py-1 rounded-xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] text-[#060c16] font-black text-xs sm:text-sm shadow-xs">
                             {player.soldPoints ?? player.basePoints} PTS
                           </div>

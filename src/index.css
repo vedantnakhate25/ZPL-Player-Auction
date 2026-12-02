@@ -104,6 +104,131 @@ body {
   }
 }
 
+/* Continuous Live Auction Background & Player Stage Animations (Compositor-Only: transform & opacity) */
+@keyframes arenaDriftA {
+  0%, 100% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(6%, 4%, 0) scale(1.12);
+    opacity: 0.62;
+  }
+}
+
+@keyframes arenaDriftB {
+  0%, 100% {
+    transform: translate3d(5%, 3%, 0) scale(1.06);
+    opacity: 0.36;
+  }
+  50% {
+    transform: translate3d(-5%, -4%, 0) scale(0.96);
+    opacity: 0.56;
+  }
+}
+
+@keyframes stadiumBeamLeft {
+  0%, 100% {
+    transform: rotate(-22deg) translate3d(-6%, 0, 0);
+    opacity: 0.24;
+  }
+  50% {
+    transform: rotate(-8deg) translate3d(8%, 0, 0);
+    opacity: 0.42;
+  }
+}
+
+@keyframes stadiumBeamRight {
+  0%, 100% {
+    transform: rotate(22deg) translate3d(6%, 0, 0);
+    opacity: 0.22;
+  }
+  50% {
+    transform: rotate(8deg) translate3d(-8%, 0, 0);
+    opacity: 0.4;
+  }
+}
+
+@keyframes emberRise {
+  0% {
+    transform: translate3d(0, 18vh, 0) scale(0.6);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(18px, -110vh, 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes playerSpotlightBreath {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.95);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(0, -2%, 0) scale(1.1);
+    opacity: 0.78;
+  }
+}
+
+@keyframes playerSheenSweep {
+  0% {
+    transform: translate3d(-135%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.55;
+  }
+  55% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(235%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes playerHaloSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes playerSparkRise {
+  0% {
+    transform: translate3d(0, 26px, 0) scale(0.5);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(8px, -96px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes playerWaveSlide {
+  0% {
+    transform: translate3d(-25%, 0, 0);
+  }
+  100% {
+    transform: translate3d(25%, 0, 0);
+  }
+}
+
 .animate-float-card {
   animation: floatCard 6s ease-in-out infinite;
 }
@@ -126,11 +251,79 @@ body {
   will-change: transform;
 }
 
+.animate-arena-drift-a {
+  animation: arenaDriftA 15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-arena-drift-b {
+  animation: arenaDriftB 19s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-stadium-beam-left {
+  transform-origin: top left;
+  animation: stadiumBeamLeft 13s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-stadium-beam-right {
+  transform-origin: top right;
+  animation: stadiumBeamRight 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-ember-rise {
+  animation: emberRise var(--ember-duration, 14s) linear var(--ember-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-player-spotlight {
+  animation: playerSpotlightBreath 5.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-player-sheen {
+  animation: playerSheenSweep 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-player-halo-spin {
+  animation: playerHaloSpin 10s linear infinite;
+  will-change: transform;
+}
+
+.animate-player-halo-spin-slow {
+  animation: playerHaloSpin 22s linear infinite;
+  will-change: transform;
+}
+
+.animate-player-spark {
+  animation: playerSparkRise var(--spark-duration, 4.8s) ease-out var(--spark-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-player-wave {
+  animation: playerWaveSlide 11s ease-in-out alternate infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-card,
   .animate-pulse-gold,
   .animate-pulse-sold,
-  .animate-pulse-unsold {
+  .animate-pulse-unsold,
+  .animate-arena-drift-a,
+  .animate-arena-drift-b,
+  .animate-stadium-beam-left,
+  .animate-stadium-beam-right,
+  .animate-ember-rise,
+  .animate-player-spotlight,
+  .animate-player-sheen,
+  .animate-player-halo-spin,
+  .animate-player-halo-spin-slow,
+  .animate-player-spark,
+  .animate-player-wave {
     animation: none;
   }
 }

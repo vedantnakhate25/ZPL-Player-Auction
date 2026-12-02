@@ -38,7 +38,7 @@ export function ZPLAuctionStageHero({
             />
           </div>
           <span className="text-sm sm:text-base font-black text-white tracking-wider uppercase truncate">
-            Zhep Premier League
+            Zep Premier League
           </span>
         </div>
 

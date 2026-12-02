@@ -14,6 +14,8 @@ import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { PlayerDecisionPopup } from '../components/PlayerDecisionPopup';
 import { UnsoldRoundBanner } from '../components/UnsoldRoundBanner';
 import { AdminPreAuctionPhotoManager } from '../components/AdminPreAuctionPhotoManager';
+import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
+import { PlayerAuraBackdrop } from '../components/PlayerAuraBackdrop';
 import { useLiveViewers, formatViewerCount } from '../lib/useLiveViewers';
 import { exportAuctionResultsToExcel } from '../lib/exportAuctionExcel';
 import {
@@ -793,13 +795,16 @@ export function AdminLiveAuctionControl({
     auctionState?.currentBidPoints || bidPoints || currentPlayer?.basePoints || 50;
 
   return (
-    <div className="min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="relative min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <AuctionLiveBackdrop
+        intensity={auctionState?.status === 'live' ? 'live' : 'ambient'}
+      />
       <CelebrationConfetti active={showCelebration} />
       <PlayerDecisionPopup auctionState={auctionState} teams={teams} />
       <UnsoldRoundBanner auctionState={auctionState} />
 
       {/* TOP HEADER */}
-      <header className="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#162b4a]">
+      <header className="relative z-10 max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#162b4a]">
         <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onBack}
@@ -975,7 +980,7 @@ export function AdminLiveAuctionControl({
       </div>
 
       {/* MAIN CONTROL DESK */}
-      <div className="max-w-7xl mx-auto mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="relative z-10 max-w-7xl mx-auto mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT COLUMN: ACTIVE PLAYER & LIVE BID CONTROLS */}
         <div className={`lg:col-span-8 space-y-5 ${mobileTab === 'desk' ? 'block' : 'hidden lg:block'}`}>
           {auctionState?.status === 'draft' ||
@@ -1066,14 +1071,43 @@ export function AdminLiveAuctionControl({
 
               {/* CURRENT PLAYER ROW */}
               {currentPlayer && (
-                <div className="flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-[#060c16] border border-[#162b4a]">
-                  <img
-                    src={currentPlayer.photoUrl}
-                    alt={currentPlayer.name}
-                    referrerPolicy="no-referrer"
-                    className="w-22 h-22 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border-2 border-[#f5d77f]/50 bg-[#0a1526] shrink-0"
+                <div className="relative overflow-hidden flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-[#060c16] border border-[#f5d77f]/35">
+                  <PlayerAuraBackdrop
+                    variant={
+                      auctionState.playerStatus === 'sold'
+                        ? 'sold'
+                        : auctionState.playerStatus === 'unsold'
+                        ? 'unsold'
+                        : 'bidding'
+                    }
+                    role={currentPlayer.role}
+                    compact
                   />
-                  <div className="flex-1 min-w-0 text-center sm:text-left space-y-1">
+                  <div className="relative z-10 shrink-0">
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none select-none absolute -inset-1.5 rounded-2xl overflow-hidden opacity-75"
+                    >
+                      <div
+                        className="animate-player-halo-spin absolute -inset-4"
+                        style={{
+                          background:
+                            auctionState.playerStatus === 'sold'
+                              ? 'conic-gradient(from 0deg, transparent 0deg, rgba(52,211,153,0.55) 80deg, transparent 170deg, rgba(245,215,127,0.45) 260deg, transparent 360deg)'
+                              : auctionState.playerStatus === 'unsold'
+                              ? 'conic-gradient(from 0deg, transparent 0deg, rgba(244,63,94,0.5) 80deg, transparent 170deg, rgba(244,63,94,0.3) 260deg, transparent 360deg)'
+                              : 'conic-gradient(from 0deg, transparent 0deg, rgba(245,215,127,0.55) 80deg, transparent 170deg, rgba(96,165,250,0.32) 260deg, transparent 360deg)'
+                        }}
+                      />
+                    </div>
+                    <img
+                      src={currentPlayer.photoUrl}
+                      alt={currentPlayer.name}
+                      referrerPolicy="no-referrer"
+                      className="relative z-10 w-22 h-22 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border-2 border-[#f5d77f]/60 bg-[#0a1526] shrink-0"
+                    />
+                  </div>
+                  <div className="relative z-10 flex-1 min-w-0 text-center sm:text-left space-y-1">
                     <div className="text-xs font-bold uppercase tracking-wider text-[#f5d77f]">
                       {currentPlayer.role}
                       {(currentPlayer.slotNumber || currentPlayer.slotName) && (

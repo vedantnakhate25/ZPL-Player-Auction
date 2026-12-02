@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { AuctionState, Team } from '../types/auction';
 import { Trophy, Check, X, Shield, Zap } from 'lucide-react';
+import { PlayerAuraBackdrop } from './PlayerAuraBackdrop';
 
 interface PlayerDecisionPopupProps {
   auctionState?: AuctionState | null;
@@ -117,15 +118,21 @@ function PlayerDecisionPopupComponent({
               : 'border-rose-500 shadow-[0_24px_70px_rgba(0,0,0,0.75)]'
           }`}
         >
+          {/* Continuous Animated Decision Backdrop */}
+          <PlayerAuraBackdrop
+            variant={isSold ? 'sold' : 'unsold'}
+            role={playerRole}
+          />
+
           {/* Top Accent Line */}
           <div
-            className={`absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-transparent ${
+            className={`absolute z-10 top-0 inset-x-0 h-1.5 bg-gradient-to-r from-transparent ${
               isSold ? 'via-[#f5d77f]' : 'via-rose-500'
             } to-transparent`}
           />
 
           {/* HEADER */}
-          <div className="flex flex-col items-center justify-center text-center space-y-2 mb-3.5 sm:mb-6">
+          <div className="relative z-10 flex flex-col items-center justify-center text-center space-y-2 mb-3.5 sm:mb-6">
             <span className="text-[10px] sm:text-xs font-bold tracking-[0.16em] uppercase text-[#fff4c2]/80 line-clamp-1 px-2">
               {auctionState?.auctionName || 'ZPL AUCTION'}
             </span>
@@ -149,17 +156,18 @@ function PlayerDecisionPopupComponent({
 
           {/* BODY */}
           {isSold ? (
-            <div className="space-y-3 sm:space-y-5">
+            <div className="relative z-10 space-y-3 sm:space-y-5">
               {/* Side-by-Side Single Row on Mobile AND Desktop */}
               <div className="grid grid-cols-2 gap-2.5 sm:gap-5 items-stretch">
                 {/* 1. ACQUIRED PLAYER CARD */}
-                <div className="rounded-xl sm:rounded-2xl bg-[#07101f] border border-[#f5d77f]/35 p-2.5 sm:p-5 flex flex-col items-center justify-between text-center min-w-0">
-                  <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-[0.18em] text-[#f5d77f] inline-flex items-center gap-1 mb-2 sm:mb-4">
+                <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#07101f]/90 border border-[#f5d77f]/35 p-2.5 sm:p-5 flex flex-col items-center justify-between text-center min-w-0">
+                  <PlayerAuraBackdrop variant="sold" role={playerRole} compact />
+                  <span className="relative z-10 text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-[0.18em] text-[#f5d77f] inline-flex items-center gap-1 mb-2 sm:mb-4">
                     <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#f5d77f] shrink-0" />
                     <span className="truncate">Player</span>
                   </span>
 
-                  <div className="w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-xl sm:rounded-2xl p-[2px] sm:p-[2.5px] bg-gradient-to-tr from-[#d4af37] via-[#fff4c2] to-[#f5d77f] shadow-lg shrink-0">
+                  <div className="relative z-10 w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-xl sm:rounded-2xl p-[2px] sm:p-[2.5px] bg-gradient-to-tr from-[#d4af37] via-[#fff4c2] to-[#f5d77f] shadow-lg shrink-0">
                     <div className="w-full h-full rounded-[10px] sm:rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
                       {playerPhoto && !photoError ? (
                         <img
@@ -180,7 +188,7 @@ function PlayerDecisionPopupComponent({
                     </div>
                   </div>
 
-                  <div className="mt-2.5 sm:mt-4 w-full space-y-0.5 sm:space-y-1 min-w-0">
+                  <div className="relative z-10 mt-2.5 sm:mt-4 w-full space-y-0.5 sm:space-y-1 min-w-0">
                     <h3 className="text-xs min-[380px]:text-sm sm:text-xl md:text-2xl font-black text-white uppercase tracking-wide leading-tight text-balance break-words">
                       {playerName}
                     </h3>
@@ -257,9 +265,10 @@ function PlayerDecisionPopupComponent({
               </div>
             </div>
           ) : (
-            <div className="space-y-3.5 max-w-md mx-auto">
-              <div className="rounded-2xl bg-[#07101f] border border-rose-500/45 p-4 sm:p-6 flex flex-col items-center text-center">
-                <div className="w-32 h-32 sm:w-48 sm:h-48 rounded-2xl p-[2.5px] bg-gradient-to-tr from-rose-600 via-red-400 to-rose-500 shadow-xl shrink-0">
+            <div className="relative z-10 space-y-3.5 max-w-md mx-auto">
+              <div className="relative overflow-hidden rounded-2xl bg-[#07101f]/90 border border-rose-500/45 p-4 sm:p-6 flex flex-col items-center text-center">
+                <PlayerAuraBackdrop variant="unsold" role={playerRole} compact />
+                <div className="relative z-10 w-32 h-32 sm:w-48 sm:h-48 rounded-2xl p-[2.5px] bg-gradient-to-tr from-rose-600 via-red-400 to-rose-500 shadow-xl shrink-0">
                   <div className="w-full h-full rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
                     {playerPhoto && !photoError ? (
                       <img
@@ -280,7 +289,7 @@ function PlayerDecisionPopupComponent({
                   </div>
                 </div>
 
-                <div className="mt-3.5 w-full space-y-1">
+                <div className="relative z-10 mt-3.5 w-full space-y-1">
                   <h3 className="text-lg sm:text-2xl font-black text-white uppercase tracking-wide leading-tight text-balance break-words">
                     {playerName}
                   </h3>

@@ -85,7 +85,7 @@ export async function createSampleAuction(adminUid: string, adminEmail: string):
     const auctionRef = doc(db, 'auctions', auctionId);
     const auctionData: Auction = {
       id: auctionId,
-      name: 'ZPL 2027 - Zhep Premier League Player Auction',
+      name: 'ZPL 2027 - Zep Premier League Player Auction',
       date: new Date().toISOString().split('T')[0],
       time: '18:00',
       status: 'scheduled',
@@ -98,7 +98,7 @@ export async function createSampleAuction(adminUid: string, adminEmail: string):
           title: '2025 Defending Champions 🏆',
           category: 'champion',
           url: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=1200&auto=format&fit=crop&q=80',
-          caption: 'Shivaji Super Kings - Reigning Champions of ZPL Zhep Premier League'
+          caption: 'Shivaji Super Kings - Reigning Champions of ZPL Zep Premier League'
         },
         {
           id: 'sample-team-1',

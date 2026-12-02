@@ -8,6 +8,7 @@ import { PlayerDecisionPopup } from '../components/PlayerDecisionPopup';
 import { UnsoldRoundBanner } from '../components/UnsoldRoundBanner';
 import { SocialFollowStrip } from '../components/SocialFollowStrip';
 import { ZPLBroadcastPlayerStage } from '../components/ZPLBroadcastPlayerStage';
+import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 import {
   Radio,
   Maximize2,
@@ -390,19 +391,22 @@ export function LiveAuctionViewer({
 
   return (
     <div
-      className={`bg-[#060c16] text-white selection:bg-[#f5d77f] selection:text-[#060c16] flex flex-col justify-between ${
+      className={`relative bg-[#060c16] text-white selection:bg-[#f5d77f] selection:text-[#060c16] flex flex-col justify-between overflow-x-hidden ${
         isProjectorMode
           ? 'h-screen max-h-screen w-screen overflow-hidden p-2 select-none'
           : 'min-h-screen p-4 sm:p-6 lg:p-8'
       }`}
     >
+      <AuctionLiveBackdrop
+        intensity={auctionState?.status === 'live' && auction.status === 'live' ? 'live' : 'ambient'}
+      />
       <CelebrationConfetti active={showCelebration} />
       <PlayerDecisionPopup auctionState={auctionState} teams={teams} />
       <UnsoldRoundBanner auctionState={auctionState} />
 
       {/* TOP BAR / HEADER */}
       <header
-        className={`w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-4 border-b border-[#162b4a] shrink-0 ${
+        className={`relative z-10 w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-4 border-b border-[#162b4a] shrink-0 ${
           isProjectorMode ? 'pb-1.5 mb-1.5' : 'pb-3.5 sm:pb-4 mb-5 sm:mb-6'
         }`}
       >
@@ -609,7 +613,7 @@ export function LiveAuctionViewer({
 
       {/* MAIN VIEWPORT */}
       <main
-        className={`w-full max-w-7xl mx-auto flex-1 min-h-0 flex flex-col justify-center ${
+        className={`relative z-10 w-full max-w-7xl mx-auto flex-1 min-h-0 flex flex-col justify-center ${
           isProjectorMode ? 'overflow-y-auto md:overflow-hidden' : ''
         }`}
       >
@@ -729,10 +733,10 @@ export function LiveAuctionViewer({
 
       {/* CLEAN FOOTER */}
       {!isProjectorMode && (
-        <footer className="w-full max-w-7xl mx-auto shrink-0 pt-6 mt-8 border-t border-[#162b4a] space-y-3">
+        <footer className="relative z-10 w-full max-w-7xl mx-auto shrink-0 pt-6 mt-8 border-t border-[#162b4a] space-y-3">
           <SocialFollowStrip variant="dark" />
           <p className="text-center text-xs text-[#a1b3cb] font-medium">
-            ZPL &middot; Zhep Premier League (Zhep Krida Mandal)
+            ZPL &middot; Zep Premier League (Zep Krida Mandal)
           </p>
         </footer>
       )}

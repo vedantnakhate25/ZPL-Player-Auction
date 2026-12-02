@@ -33,7 +33,7 @@ const CHAMPION_PRESETS = [
   {
     title: '2025 Defending Champions 🏆',
     url: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80',
-    caption: 'Reigning Champions of Zhep Krida Mandal'
+    caption: 'Reigning Champions of Zep Krida Mandal'
   },
   {
     title: 'Grand Championship Trophy 🏆',
@@ -665,7 +665,7 @@ export function AdminPreAuctionPhotoManager({
                     ? 'e.g., 2025 Champions - Shivaji Super Kings 🏆'
                     : category === 'team_logo'
                     ? 'e.g., Pune Warriors (2027 Contender)'
-                    : 'e.g., Welcome to Zhep Krida Mandal Live Auction'
+                    : 'e.g., Welcome to Zep Krida Mandal Live Auction'
                 }
                 className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-800 bg-zinc-950 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400 font-medium"
               />

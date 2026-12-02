@@ -4,6 +4,7 @@ import type { Auction } from '../types/auction';
 import { Calendar, Clock, ArrowRight, Shield, Trophy } from 'lucide-react';
 import { SocialFollowStrip } from '../components/SocialFollowStrip';
 import { ZPLAuctionStageHero } from '../components/ZPLAuctionStageHero';
+import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 
 interface PublicAuctionListProps {
   onSelectAuction: (auctionId: string) => void;
@@ -54,8 +55,9 @@ export function PublicAuctionList({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 flex flex-col justify-between selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <div className="max-w-6xl mx-auto w-full space-y-8">
+    <div className="relative min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 flex flex-col justify-between overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <AuctionLiveBackdrop intensity="ambient" />
+      <div className="relative z-10 max-w-6xl mx-auto w-full space-y-8">
         <ZPLAuctionStageHero
           auctions={auctions}
           onSelectAuction={onSelectAuction}
@@ -151,9 +153,9 @@ export function PublicAuctionList({
         <SocialFollowStrip variant="dark" />
       </div>
 
-      <footer className="max-w-6xl mx-auto w-full pt-6 mt-10 border-t border-[#162b4a] flex items-center justify-center gap-2 text-xs text-[#a1b3cb]">
+      <footer className="relative z-10 max-w-6xl mx-auto w-full pt-6 mt-10 border-t border-[#162b4a] flex items-center justify-center gap-2 text-xs text-[#a1b3cb]">
         <Trophy className="w-4 h-4 text-[#f5d77f]" />
-        <span className="font-bold text-white">ZPL &middot; Zhep Premier League (Zhep Krida Mandal)</span>
+        <span className="font-bold text-white">ZPL &middot; Zep Premier League (Zep Krida Mandal)</span>
       </footer>
     </div>
   );

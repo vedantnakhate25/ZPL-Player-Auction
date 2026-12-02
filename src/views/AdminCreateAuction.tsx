@@ -137,7 +137,7 @@ export function AdminCreateAuction({
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. ZPL 2027 - Zhep Premier League Player Auction"
+                placeholder="e.g. ZPL 2027 - Zep Premier League Player Auction"
                 required
                 className="w-full px-4 py-2.5 rounded-xl bg-[#060c16] border border-[#13243f] text-white placeholder-[#60738e] focus:outline-none focus:border-[#f5d77f] focus:ring-1 focus:ring-[#f5d77f] text-sm"
               />

@@ -263,7 +263,7 @@ export function AdminDashboard({
                 Administration Portal
               </span>
               <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                ZPL &bull; Zhep Premier League Control Desk
+                ZPL &bull; Zep Premier League Control Desk
               </h1>
               <p className="text-xs text-[#a1b3cb] mt-0.5 flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
