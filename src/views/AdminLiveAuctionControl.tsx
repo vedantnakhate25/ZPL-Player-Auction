@@ -39,7 +39,9 @@ import {
   Zap,
   Image as ImageIcon,
   Gavel,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Layers,
+  RotateCcw
 } from 'lucide-react';
 
 interface AdminLiveAuctionControlProps {
@@ -223,22 +225,89 @@ export function AdminLiveAuctionControl({
     return () => unsub();
   }, [auctionId]);
 
-  // Memoized player groups (zero re-filtering lag during rapid bids)
-  const { currentPlayer, upcomingPlayers, unsoldPlayers } = useMemo(() => {
+  // Memoized player groups & admin slot summaries (zero re-filtering lag during rapid bids)
+  const { currentPlayer, upcomingPlayers, activeSlotUpcomingPlayers, unsoldPlayers, slotSummaries } = useMemo(() => {
     let current: Player | undefined;
     const upcoming: Player[] = [];
     const unsold: Player[] = [];
+    const slotMap = new Map<
+      number,
+      {
+        slotNumber: number;
+        slotName: string;
+        totalCount: number;
+        upcomingCount: number;
+        currentCount: number;
+        soldCount: number;
+        unsoldCount: number;
+      }
+    >();
+
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
       if (p.id === auctionState?.currentPlayerId) current = p;
       if (p.status === 'upcoming') upcoming.push(p);
       else if (p.status === 'unsold') unsold.push(p);
-    }
-    return { currentPlayer: current, upcomingPlayers: upcoming, unsoldPlayers: unsold };
-  }, [players, auctionState?.currentPlayerId]);
 
-  // Start Auction (auto-jumbles players inside each slot + single atomic batch commit)
-  const handleStartAuction = async () => {
+      const sNum = p.slotNumber || 1;
+      const existing = slotMap.get(sNum);
+      if (!existing) {
+        slotMap.set(sNum, {
+          slotNumber: sNum,
+          slotName: p.slotName?.trim() || `Slot ${sNum}`,
+          totalCount: 1,
+          upcomingCount: p.status === 'upcoming' ? 1 : 0,
+          currentCount: p.status === 'current' ? 1 : 0,
+          soldCount: p.status === 'sold' ? 1 : 0,
+          unsoldCount: p.status === 'unsold' ? 1 : 0
+        });
+      } else {
+        existing.totalCount += 1;
+        if (!existing.slotName || existing.slotName === `Slot ${sNum}`) {
+          if (p.slotName?.trim()) existing.slotName = p.slotName.trim();
+        }
+        if (p.status === 'upcoming') existing.upcomingCount += 1;
+        else if (p.status === 'current') existing.currentCount += 1;
+        else if (p.status === 'sold') existing.soldCount += 1;
+        else if (p.status === 'unsold') existing.unsoldCount += 1;
+      }
+    }
+
+    const activeSlotNum = auctionState?.activeSlotNumber ?? null;
+    const summaries = Array.from(slotMap.values())
+      .sort((a, b) => a.slotNumber - b.slotNumber)
+      .map((s) => ({
+        ...s,
+        isCompleted: s.totalCount > 0 && s.upcomingCount === 0 && s.currentCount === 0,
+        isActive:
+          auctionState?.status === 'live' &&
+          auctionState?.round !== 'unsold' &&
+          activeSlotNum === s.slotNumber &&
+          Boolean(auctionState?.currentPlayerId)
+      }));
+
+    const activeSlotUpcoming =
+      activeSlotNum !== null
+        ? upcoming.filter((p) => (p.slotNumber || 1) === activeSlotNum)
+        : upcoming;
+
+    return {
+      currentPlayer: current,
+      upcomingPlayers: upcoming,
+      activeSlotUpcomingPlayers: activeSlotUpcoming,
+      unsoldPlayers: unsold,
+      slotSummaries: summaries
+    };
+  }, [
+    players,
+    auctionState?.currentPlayerId,
+    auctionState?.activeSlotNumber,
+    auctionState?.status,
+    auctionState?.round
+  ]);
+
+  // Admin releases a specific slot (works to start auction with ANY chosen slot, e.g. Slot 3 first, or release next slot mid-auction)
+  const handleReleaseSlot = async (targetSlotNumber: number) => {
     if (!auction) return;
     clearAutoNextTimer();
     setSubmitting(true);
@@ -246,23 +315,48 @@ export function AdminLiveAuctionControl({
 
     try {
       const now = new Date().toISOString();
-      const eligibleUpcoming = players.filter((p) => p.status === 'upcoming');
-      const existingCurrent = players.find((p) => p.status === 'current');
+      const slotPlayers = players.filter((p) => (p.slotNumber || 1) === targetSlotNumber);
+      const slotUpcoming = slotPlayers.filter((p) => p.status === 'upcoming');
+      const existingSlotCurrent = slotPlayers.find((p) => p.status === 'current');
 
-      // Automatically jumble all upcoming players within each slot before starting
-      const jumbledUpcoming = shufflePlayersWithinSlots(eligibleUpcoming);
-      const firstPlayer = existingCurrent || jumbledUpcoming[0] || players[0];
+      if (slotUpcoming.length === 0 && !existingSlotCurrent) {
+        setActionError(`Slot ${targetSlotNumber} has no upcoming players left to release.`);
+        setSubmitting(false);
+        return;
+      }
+
+      const slotDisplayName =
+        slotPlayers.find((p) => p.slotName?.trim())?.slotName?.trim() ||
+        `Slot ${targetSlotNumber}`;
+
+      // Automatically jumble all upcoming players inside the released slot
+      const jumbledSlotUpcoming = shufflePlayersWithinSlots(slotUpcoming);
+      const firstPlayer = existingSlotCurrent || jumbledSlotUpcoming[0];
 
       if (!firstPlayer) {
-        setActionError('Please add players to this auction before starting.');
+        setActionError(`Unable to select a player in ${slotDisplayName}.`);
         setSubmitting(false);
         return;
       }
 
       const batch = writeBatch(db);
 
-      // Persist the jumbled slot orders for all upcoming players
-      for (const p of jumbledUpcoming) {
+      // If another slot currently had an undecided 'current' player on stage, return them safely to 'upcoming'
+      if (
+        auctionState?.currentPlayerId &&
+        auctionState.currentPlayerId !== firstPlayer.id &&
+        auctionState.playerStatus === 'bidding'
+      ) {
+        const previousCurrent = players.find((p) => p.id === auctionState.currentPlayerId);
+        if (previousCurrent && previousCurrent.status === 'current') {
+          batch.update(doc(db, 'players', previousCurrent.id), {
+            status: 'upcoming',
+            updatedAt: now
+          });
+        }
+      }
+
+      for (const p of jumbledSlotUpcoming) {
         if (p.id === firstPlayer.id) {
           batch.update(doc(db, 'players', p.id), {
             status: 'current',
@@ -277,27 +371,35 @@ export function AdminLiveAuctionControl({
         }
       }
 
-      // If firstPlayer wasn't in jumbledUpcoming (e.g. already current or fallback)
-      if (!jumbledUpcoming.some((p) => p.id === firstPlayer.id)) {
+      if (!jumbledSlotUpcoming.some((p) => p.id === firstPlayer.id)) {
         batch.update(doc(db, 'players', firstPlayer.id), {
           status: 'current',
           updatedAt: now
         });
       }
 
-      batch.set(doc(db, 'auctionState', auctionId), {
+      const prevReleased = Array.isArray(auctionState?.releasedSlots)
+        ? auctionState.releasedSlots
+        : [];
+      const nextReleasedSlots = Array.from(new Set([...prevReleased, targetSlotNumber]));
+
+      const statePayload: Partial<AuctionState> = {
         id: auctionId,
         auctionId,
         auctionName: auction.name,
         status: 'live',
         round: 'regular',
+        activeSlotNumber: targetSlotNumber,
+        activeSlotName: slotDisplayName,
+        releasedSlots: nextReleasedSlots,
+        slotReleaseStatus: 'slot_active',
         currentPlayerId: firstPlayer.id,
         currentPlayerName: firstPlayer.name,
         currentPlayerRole: firstPlayer.role,
         currentPlayerPhoto: firstPlayer.photoUrl,
         currentPlayerBasePoints: firstPlayer.basePoints,
-        currentPlayerSlotNumber: firstPlayer.slotNumber || 1,
-        currentPlayerSlotName: firstPlayer.slotName || '',
+        currentPlayerSlotNumber: targetSlotNumber,
+        currentPlayerSlotName: slotDisplayName,
         playerStatus: 'bidding',
         currentBidPoints: firstPlayer.basePoints,
         winningTeamId: null,
@@ -307,11 +409,19 @@ export function AdminLiveAuctionControl({
         unsoldRoundStartedAt: null,
         unsoldRoundBannerUntil: null,
         updatedAt: now
-      });
+      };
+
+      if (auctionState) {
+        batch.update(doc(db, 'auctionState', auctionId), statePayload);
+      } else {
+        batch.set(doc(db, 'auctionState', auctionId), statePayload);
+      }
 
       batch.update(doc(db, 'auctions', auctionId), {
         status: 'live',
         round: 'regular',
+        activeSlotNumber: targetSlotNumber,
+        releasedSlots: nextReleasedSlots,
         updatedAt: now
       });
 
@@ -320,9 +430,98 @@ export function AdminLiveAuctionControl({
       setBidPoints(firstPlayer.basePoints);
       setSelectedTeamId('');
       latestBidRef.current = { points: firstPlayer.basePoints, teamId: null };
-      flashSuccess('Auction is now LIVE. Players jumbled inside each slot.');
+      flashSuccess(`Released Slot ${targetSlotNumber} (${slotDisplayName}) — players jumbled live.`);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to start auction');
+      setActionError(err instanceof Error ? err.message : 'Failed to release slot');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Start / Release Unsold Player Round explicitly (20s full-screen announcement + per-slot shuffle)
+  const handleStartUnsoldRound = async () => {
+    if (!auction) return;
+    clearAutoNextTimer();
+    const freshUnsold = players.filter((p) => p.status === 'unsold');
+    if (freshUnsold.length === 0) {
+      setActionError('There are no unsold players available for the Unsold Round.');
+      return;
+    }
+
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      const now = new Date().toISOString();
+      const jumbledUnsold = shufflePlayersWithinSlots(freshUnsold);
+      const firstUnsold = jumbledUnsold[0];
+      const bannerUntil = new Date(Date.now() + UNSOLD_ROUND_BANNER_MS).toISOString();
+      const batch = writeBatch(db);
+
+      for (const up of jumbledUnsold) {
+        if (up.id === firstUnsold.id) {
+          batch.update(doc(db, 'players', up.id), {
+            status: 'current',
+            round: 'unsold',
+            order: up.order,
+            updatedAt: now
+          });
+        } else {
+          batch.update(doc(db, 'players', up.id), {
+            round: 'unsold',
+            order: up.order,
+            updatedAt: now
+          });
+        }
+      }
+
+      const statePayload: Partial<AuctionState> = {
+        id: auctionId,
+        auctionId,
+        auctionName: auction.name,
+        status: 'live',
+        round: 'unsold',
+        activeSlotNumber: null,
+        activeSlotName: 'Unsold Recall',
+        slotReleaseStatus: 'unsold_round',
+        currentPlayerId: firstUnsold.id,
+        currentPlayerName: firstUnsold.name,
+        currentPlayerRole: firstUnsold.role,
+        currentPlayerPhoto: firstUnsold.photoUrl,
+        currentPlayerBasePoints: firstUnsold.basePoints,
+        currentPlayerSlotNumber: firstUnsold.slotNumber || 1,
+        currentPlayerSlotName: firstUnsold.slotName || 'Unsold Recall',
+        playerStatus: 'bidding',
+        currentBidPoints: firstUnsold.basePoints,
+        winningTeamId: null,
+        winningTeamName: null,
+        winningTeamLogo: null,
+        winningTeamRemainingPurse: null,
+        unsoldRoundStartedAt: now,
+        unsoldRoundBannerUntil: bannerUntil,
+        unsoldRoundPlayerCount: jumbledUnsold.length,
+        updatedAt: now
+      };
+
+      if (auctionState) {
+        batch.update(doc(db, 'auctionState', auctionId), statePayload);
+      } else {
+        batch.set(doc(db, 'auctionState', auctionId), statePayload);
+      }
+
+      batch.update(doc(db, 'auctions', auctionId), {
+        status: 'live',
+        round: 'unsold',
+        activeSlotNumber: null,
+        updatedAt: now
+      });
+
+      await batch.commit();
+      setBidPoints(firstUnsold.basePoints);
+      setSelectedTeamId('');
+      latestBidRef.current = { points: firstUnsold.basePoints, teamId: null };
+      flashSuccess('Unsold Player Round Starts! Announcement live for 20 seconds.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to start Unsold Round');
     } finally {
       setSubmitting(false);
     }
@@ -586,7 +785,7 @@ export function AdminLiveAuctionControl({
     }
   };
 
-  // Advance to Next Player (single atomic batch commit)
+  // Advance to Next Player within the currently Admin-Released Slot (never auto-releases another slot)
   const handleNextPlayer = async () => {
     clearAutoNextTimer();
 
@@ -606,24 +805,41 @@ export function AdminLiveAuctionControl({
       const batch = writeBatch(db);
 
       if (currentRound === 'regular') {
-        const nextPlayer = players.find((p) => p.status === 'upcoming');
+        const activeSlot =
+          auctionState?.activeSlotNumber ?? currentPlayer?.slotNumber ?? null;
 
-        if (nextPlayer) {
-          batch.update(doc(db, 'players', nextPlayer.id), {
+        // Strictly stay inside the currently released slot
+        const nextPlayerInSlot =
+          activeSlot !== null
+            ? players.find(
+                (p) => p.status === 'upcoming' && (p.slotNumber || 1) === activeSlot
+              )
+            : players.find((p) => p.status === 'upcoming');
+
+        if (nextPlayerInSlot) {
+          const slotLabel =
+            nextPlayerInSlot.slotName?.trim() ||
+            auctionState?.activeSlotName ||
+            `Slot ${nextPlayerInSlot.slotNumber || 1}`;
+
+          batch.update(doc(db, 'players', nextPlayerInSlot.id), {
             status: 'current',
             updatedAt: now
           });
 
           batch.update(doc(db, 'auctionState', auctionId), {
-            currentPlayerId: nextPlayer.id,
-            currentPlayerName: nextPlayer.name,
-            currentPlayerRole: nextPlayer.role,
-            currentPlayerPhoto: nextPlayer.photoUrl,
-            currentPlayerBasePoints: nextPlayer.basePoints,
-            currentPlayerSlotNumber: nextPlayer.slotNumber || 1,
-            currentPlayerSlotName: nextPlayer.slotName || '',
+            activeSlotNumber: nextPlayerInSlot.slotNumber || 1,
+            activeSlotName: slotLabel,
+            slotReleaseStatus: 'slot_active',
+            currentPlayerId: nextPlayerInSlot.id,
+            currentPlayerName: nextPlayerInSlot.name,
+            currentPlayerRole: nextPlayerInSlot.role,
+            currentPlayerPhoto: nextPlayerInSlot.photoUrl,
+            currentPlayerBasePoints: nextPlayerInSlot.basePoints,
+            currentPlayerSlotNumber: nextPlayerInSlot.slotNumber || 1,
+            currentPlayerSlotName: slotLabel,
             playerStatus: 'bidding',
-            currentBidPoints: nextPlayer.basePoints,
+            currentBidPoints: nextPlayerInSlot.basePoints,
             winningTeamId: null,
             winningTeamName: null,
             winningTeamLogo: null,
@@ -632,67 +848,46 @@ export function AdminLiveAuctionControl({
           });
 
           await batch.commit();
-          setBidPoints(nextPlayer.basePoints);
+          setBidPoints(nextPlayerInSlot.basePoints);
           setSelectedTeamId('');
-          latestBidRef.current = { points: nextPlayer.basePoints, teamId: null };
+          latestBidRef.current = { points: nextPlayerInSlot.basePoints, teamId: null };
         } else {
-          const freshUnsold = players.filter((p) => p.status === 'unsold');
-          if (freshUnsold.length > 0) {
-            // Jumble unsold players within each slot before starting Unsold Round
-            const jumbledUnsold = shufflePlayersWithinSlots(freshUnsold);
-            const firstUnsold = jumbledUnsold[0];
-            const bannerUntil = new Date(Date.now() + UNSOLD_ROUND_BANNER_MS).toISOString();
+          // Active slot finished! Check if other unreleased slots still have upcoming players
+          const hasOtherUnreleasedSlots = players.some((p) => p.status === 'upcoming');
 
-            for (const up of jumbledUnsold) {
-              if (up.id === firstUnsold.id) {
-                batch.update(doc(db, 'players', up.id), {
-                  status: 'current',
-                  round: 'unsold',
-                  order: up.order,
-                  updatedAt: now
-                });
-              } else {
-                batch.update(doc(db, 'players', up.id), {
-                  round: 'unsold',
-                  order: up.order,
-                  updatedAt: now
-                });
-              }
-            }
-
+          if (hasOtherUnreleasedSlots) {
+            // Pause stage and wait for Admin to pick & release the next slot
             batch.update(doc(db, 'auctionState', auctionId), {
-              round: 'unsold',
-              currentPlayerId: firstUnsold.id,
-              currentPlayerName: firstUnsold.name,
-              currentPlayerRole: firstUnsold.role,
-              currentPlayerPhoto: firstUnsold.photoUrl,
-              currentPlayerBasePoints: firstUnsold.basePoints,
-              currentPlayerSlotNumber: firstUnsold.slotNumber || 1,
-              currentPlayerSlotName: firstUnsold.slotName || 'Unsold Recall',
-              playerStatus: 'bidding',
-              currentBidPoints: firstUnsold.basePoints,
+              activeSlotNumber: null,
+              activeSlotName: null,
+              slotReleaseStatus: 'awaiting_slot',
+              currentPlayerId: null,
+              playerStatus: 'idle',
               winningTeamId: null,
               winningTeamName: null,
               winningTeamLogo: null,
               winningTeamRemainingPurse: null,
-              unsoldRoundStartedAt: now,
-              unsoldRoundBannerUntil: bannerUntil,
-              unsoldRoundPlayerCount: jumbledUnsold.length,
               updatedAt: now
             });
 
             batch.update(doc(db, 'auctions', auctionId), {
-              round: 'unsold',
+              activeSlotNumber: null,
               updatedAt: now
             });
 
             await batch.commit();
-            setBidPoints(firstUnsold.basePoints);
             setSelectedTeamId('');
-            latestBidRef.current = { points: firstUnsold.basePoints, teamId: null };
-            flashSuccess('Unsold Player Round Starts! Announcement live for 20 seconds.');
+            flashSuccess('Current slot completed! Select and release the next slot whenever ready.');
           } else {
-            await handleFinishAuction();
+            const freshUnsold = players.filter((p) => p.status === 'unsold');
+            if (freshUnsold.length > 0) {
+              // All regular slots finished -> start Unsold Player Round with 20s banner
+              setSubmitting(false);
+              await handleStartUnsoldRound();
+              return;
+            } else {
+              await handleFinishAuction();
+            }
           }
         }
       } else {
@@ -714,6 +909,7 @@ export function AdminLiveAuctionControl({
 
           batch.update(doc(db, 'auctionState', auctionId), {
             round: 'unsold',
+            slotReleaseStatus: 'unsold_round',
             currentPlayerId: nextUnsold.id,
             currentPlayerName: nextUnsold.name,
             currentPlayerRole: nextUnsold.role,
@@ -795,7 +991,7 @@ export function AdminLiveAuctionControl({
     auctionState?.currentBidPoints || bidPoints || currentPlayer?.basePoints || 50;
 
   return (
-    <div className="relative min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-6 xl:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
       <AuctionLiveBackdrop
         intensity={auctionState?.status === 'live' ? 'live' : 'ambient'}
       />
@@ -804,8 +1000,8 @@ export function AdminLiveAuctionControl({
       <UnsoldRoundBanner auctionState={auctionState} />
 
       {/* TOP HEADER */}
-      <header className="relative z-10 max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#162b4a]">
-        <div className="flex items-center gap-3 min-w-0">
+      <header className="relative z-10 max-w-7xl mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-[#162b4a]">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <button
             onClick={onBack}
             className="h-10 w-10 rounded-xl bg-[#0a1526] border border-[#162b4a] hover:border-[#f5d77f]/50 text-[#c5d3e8] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
@@ -814,7 +1010,7 @@ export function AdminLiveAuctionControl({
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          <div className="w-11 h-11 rounded-full bg-[#0a1526] border border-[#f5d77f]/55 p-0.5 flex items-center justify-center shrink-0 overflow-hidden">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#0a1526] border border-[#f5d77f]/55 p-0.5 flex items-center justify-center shrink-0 overflow-hidden">
             <img
               src="/assets/aistudio/file_00000000661882118ee895643705c2c1_2d4830dd.png"
               alt="ZPL Official Crest"
@@ -822,38 +1018,49 @@ export function AdminLiveAuctionControl({
             />
           </div>
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#f5d77f]">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#f5d77f]">
               <span>Admin Control Desk</span>
-              {auctionState?.round === 'unsold' && (
+              {auctionState?.round === 'unsold' ? (
                 <>
                   <span aria-hidden="true">&middot;</span>
                   <span className="text-rose-400">Unsold Round</span>
                 </>
-              )}
+              ) : auctionState?.activeSlotNumber ? (
+                <>
+                  <span aria-hidden="true">&middot;</span>
+                  <span className="text-emerald-300">
+                    Slot {auctionState.activeSlotNumber}
+                    {auctionState.activeSlotName &&
+                    auctionState.activeSlotName !== `Slot ${auctionState.activeSlotNumber}`
+                      ? ` (${auctionState.activeSlotName})`
+                      : ''}
+                  </span>
+                </>
+              ) : null}
             </div>
-            <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight truncate">
+            <h1 className="text-base sm:text-xl lg:text-2xl font-black text-white tracking-tight truncate">
               {auction?.name || 'Live Auction Control'}
             </h1>
           </div>
         </div>
 
         {/* ACTION BAR */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
           <div
-            className="h-10 inline-flex items-center gap-2 px-3 rounded-xl bg-[#0a1526] border border-[#162b4a] text-xs font-bold text-white tabular-nums"
+            className="h-9 sm:h-10 inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl bg-[#0a1526] border border-[#162b4a] text-[11px] sm:text-xs font-bold text-white tabular-nums shrink-0"
             title="Real-time viewers watching live"
           >
-            <Eye className="w-4 h-4 text-emerald-400" />
+            <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
             <span>{formatViewerCount(liveViewerCount)}</span>
             <span className="text-[#a1b3cb] hidden sm:inline">Live</span>
           </div>
 
           <button
             onClick={() => setShowPreAuctionPhotoManager(true)}
-            className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-[#0a1526] hover:bg-[#10223d] border border-[#f5d77f]/35 text-xs font-bold text-[#f5d77f] transition-colors cursor-pointer whitespace-nowrap"
+            className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl bg-[#0a1526] hover:bg-[#10223d] border border-[#f5d77f]/35 text-[11px] sm:text-xs font-bold text-[#f5d77f] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <ImageIcon className="w-4 h-4" />
+            <ImageIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>Photos ({auction?.preAuctionPhotos?.length || 0})</span>
           </button>
 
@@ -861,17 +1068,17 @@ export function AdminLiveAuctionControl({
             href={`?auction=${auctionId}`}
             target="_blank"
             rel="noreferrer"
-            className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] text-xs font-black text-[#060c16] transition-colors cursor-pointer whitespace-nowrap"
+            className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] text-[11px] sm:text-xs font-black text-[#060c16] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <ExternalLink className="w-4 h-4" />
+            <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span>Public Screen</span>
           </a>
 
           <button
             onClick={onViewResults}
-            className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-[#0a1526] hover:bg-[#10223d] border border-[#162b4a] text-xs font-bold text-[#c5d3e8] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl bg-[#0a1526] hover:bg-[#10223d] border border-[#162b4a] text-[11px] sm:text-xs font-bold text-[#c5d3e8] hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Shield className="w-4 h-4 text-[#f5d77f]" />
+            <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#f5d77f] shrink-0" />
             <span>Results</span>
           </button>
 
@@ -879,18 +1086,18 @@ export function AdminLiveAuctionControl({
             type="button"
             onClick={() => exportAuctionResultsToExcel(auction, teams, players)}
             title="Download full auction results and team squads as Excel (.xlsx)"
-            className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-500/45 text-xs font-bold text-emerald-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+            className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-500/45 text-[11px] sm:text-xs font-bold text-emerald-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+            <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
             <span>Export Excel</span>
           </button>
 
           {auctionState?.status === 'live' && (
             <button
               onClick={handleTogglePause}
-              className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-[#f5d77f]/15 hover:bg-[#f5d77f]/25 border border-[#f5d77f]/50 text-[#f5d77f] font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl bg-[#f5d77f]/15 hover:bg-[#f5d77f]/25 border border-[#f5d77f]/50 text-[#f5d77f] font-bold text-[11px] sm:text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Pause className="w-4 h-4" />
+              <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Pause</span>
             </button>
           )}
@@ -898,9 +1105,9 @@ export function AdminLiveAuctionControl({
           {auctionState?.status === 'paused' && (
             <button
               onClick={handleTogglePause}
-              className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] sm:text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Play className="w-4 h-4" />
+              <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Resume</span>
             </button>
           )}
@@ -908,9 +1115,9 @@ export function AdminLiveAuctionControl({
           {auctionState?.status !== 'completed' && (
             <button
               onClick={handleFinishAuction}
-              className="h-10 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-bold text-[11px] sm:text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <StopCircle className="w-4 h-4" />
+              <StopCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Finish</span>
             </button>
           )}
@@ -935,13 +1142,13 @@ export function AdminLiveAuctionControl({
         </div>
       )}
 
-      {/* MOBILE TAB SWITCHER */}
-      <div className="max-w-7xl mx-auto lg:hidden mt-4 mb-4">
-        <div className="grid grid-cols-3 p-1 rounded-2xl bg-[#0a1526] border border-[#162b4a]">
+      {/* MOBILE / TABLET TAB SWITCHER */}
+      <div className="relative z-10 max-w-7xl mx-auto lg:hidden mt-4 mb-4">
+        <div className="grid grid-cols-3 p-1 rounded-2xl bg-[#0a1526] border border-[#162b4a] gap-1">
           <button
             type="button"
             onClick={() => setMobileTab('desk')}
-            className={`min-h-[42px] py-2 px-2 rounded-xl text-xs font-black transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-[42px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               mobileTab === 'desk'
                 ? 'bg-[#f5d77f] text-[#060c16]'
                 : 'text-[#a1b3cb] hover:text-white'
@@ -954,7 +1161,7 @@ export function AdminLiveAuctionControl({
           <button
             type="button"
             onClick={() => setMobileTab('teams')}
-            className={`min-h-[42px] py-2 px-2 rounded-xl text-xs font-black transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-[42px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               mobileTab === 'teams'
                 ? 'bg-[#f5d77f] text-[#060c16]'
                 : 'text-[#a1b3cb] hover:text-white'
@@ -967,63 +1174,138 @@ export function AdminLiveAuctionControl({
           <button
             type="button"
             onClick={() => setMobileTab('queue')}
-            className={`min-h-[42px] py-2 px-2 rounded-xl text-xs font-black transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+            className={`min-h-[42px] py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
               mobileTab === 'queue'
                 ? 'bg-[#f5d77f] text-[#060c16]'
                 : 'text-[#a1b3cb] hover:text-white'
             }`}
           >
-            <Users className="w-3.5 h-3.5 shrink-0" />
-            <span>Queue ({upcomingPlayers.length})</span>
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span>Slots ({slotSummaries.length})</span>
           </button>
         </div>
       </div>
 
       {/* MAIN CONTROL DESK */}
-      <div className="relative z-10 max-w-7xl mx-auto mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="relative z-10 max-w-7xl mx-auto mt-4 sm:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
         {/* LEFT COLUMN: ACTIVE PLAYER & LIVE BID CONTROLS */}
-        <div className={`lg:col-span-8 space-y-5 ${mobileTab === 'desk' ? 'block' : 'hidden lg:block'}`}>
+        <div className={`lg:col-span-8 space-y-5 min-w-0 ${mobileTab === 'desk' ? 'block' : 'hidden lg:block'}`}>
           {auctionState?.status === 'draft' ||
           auctionState?.status === 'scheduled' ||
           !auctionState?.currentPlayerId ? (
-            <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-8 sm:p-12 text-center space-y-6 shadow-xl">
-              <Play className="w-14 h-14 text-[#f5d77f] mx-auto" />
-              <div className="space-y-2 max-w-md mx-auto">
-                <h2 className="text-2xl sm:text-3xl font-black text-white">
-                  Ready to Start Auction
+            <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-5 sm:p-8 lg:p-10 space-y-6 shadow-xl">
+              <div className="text-center space-y-2 max-w-xl mx-auto">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#f5d77f]/15 border border-[#f5d77f]/40 flex items-center justify-center mx-auto">
+                  <Layers className="w-6 h-6 sm:w-7 sm:h-7 text-[#f5d77f]" />
+                </div>
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-white">
+                  {auctionState?.slotReleaseStatus === 'awaiting_slot' ||
+                  auctionState?.status === 'live'
+                    ? 'Slot Complete — Release Next Slot'
+                    : 'Choose Any Slot to Start Auction'}
                 </h2>
-                <p className="text-[#a1b3cb] text-sm">
-                  Starting presents the first player to all connected public screens and projector displays in real time.
+                <p className="text-[#a1b3cb] text-xs sm:text-sm leading-relaxed">
+                  Only the Admin releases slots. Pick any slot in any order (for example, release Slot 3 first). Players inside the released slot are jumbled automatically and advance one by one until that slot finishes.
                 </p>
               </div>
 
-              <div className="pt-2 space-y-4">
-                <button
-                  onClick={handleStartAuction}
-                  disabled={submitting}
-                  className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] text-[#060c16] text-base font-black transition-transform active:scale-[0.98] disabled:opacity-50 inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <Play className="w-5 h-5 fill-current" />
-                  <span>Start Auction Now</span>
-                </button>
+              {slotSummaries.length === 0 ? (
+                <div className="p-6 rounded-2xl bg-[#060c16] border border-[#162b4a] text-center text-sm text-[#a1b3cb]">
+                  No players found in any slot yet. Add players in Manage Players first.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {slotSummaries.map((slot) => {
+                    const hasCustomName =
+                      slot.slotName && slot.slotName !== `Slot ${slot.slotNumber}`;
+                    const canRelease = slot.upcomingCount > 0 && !submitting;
 
-                <div className="pt-4 border-t border-[#162b4a] flex flex-col items-center gap-1.5">
+                    return (
+                      <div
+                        key={slot.slotNumber}
+                        className={`p-4 rounded-2xl border flex flex-col justify-between gap-3.5 transition-colors ${
+                          slot.isCompleted
+                            ? 'bg-[#060c16]/65 border-[#162b4a] opacity-70'
+                            : 'bg-[#060c16] border-[#f5d77f]/30 hover:border-[#f5d77f]/65'
+                        }`}
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-black uppercase tracking-wider text-[#f5d77f]">
+                              Slot {slot.slotNumber}
+                            </span>
+                            <span
+                              className={`text-[11px] font-bold tabular-nums ${
+                                slot.isCompleted
+                                  ? 'text-emerald-400'
+                                  : 'text-[#c5d3e8]'
+                              }`}
+                            >
+                              {slot.isCompleted
+                                ? 'Completed'
+                                : `${slot.upcomingCount} ready`}
+                            </span>
+                          </div>
+                          <h3 className="text-base sm:text-lg font-black text-white truncate">
+                            {hasCustomName ? slot.slotName : `Slot ${slot.slotNumber} Pool`}
+                          </h3>
+                          <p className="text-[11px] text-[#a1b3cb] tabular-nums">
+                            {slot.totalCount} total &middot; {slot.soldCount} sold &middot;{' '}
+                            {slot.unsoldCount} unsold
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={!canRelease}
+                          onClick={() => handleReleaseSlot(slot.slotNumber)}
+                          className={`w-full min-h-[44px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 transition-transform active:scale-[0.98] whitespace-nowrap ${
+                            slot.isCompleted
+                              ? 'bg-[#0a1526] text-[#a1b3cb] border border-[#162b4a] cursor-not-allowed'
+                              : 'bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] text-[#060c16] cursor-pointer disabled:opacity-50'
+                          }`}
+                        >
+                          <Play className="w-4 h-4 fill-current shrink-0" />
+                          <span>
+                            {slot.isCompleted
+                              ? `Slot ${slot.slotNumber} Done`
+                              : `Release Slot ${slot.slotNumber}`}
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="pt-4 border-t border-[#162b4a] flex flex-wrap items-center justify-center gap-3">
+                {unsoldPlayers.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setShowPreAuctionPhotoManager(true)}
-                    className="px-4 py-2 rounded-xl bg-[#060c16] hover:bg-[#10223d] border border-[#f5d77f]/35 text-[#f5d77f] font-bold text-xs inline-flex items-center gap-2 cursor-pointer"
+                    disabled={submitting}
+                    onClick={handleStartUnsoldRound}
+                    className="min-h-[42px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
-                    <ImageIcon className="w-4 h-4" />
-                    <span>Manage Pre-Auction Slides ({auction?.preAuctionPhotos?.length || 0})</span>
+                    <RotateCcw className="w-4 h-4 shrink-0" />
+                    <span>Start Unsold Player Round ({unsoldPlayers.length})</span>
                   </button>
-                </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowPreAuctionPhotoManager(true)}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#060c16] hover:bg-[#10223d] border border-[#f5d77f]/35 text-[#f5d77f] font-bold text-xs inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                >
+                  <ImageIcon className="w-4 h-4 shrink-0" />
+                  <span>Manage Pre-Auction Slides ({auction?.preAuctionPhotos?.length || 0})</span>
+                </button>
               </div>
             </div>
           ) : (
-            <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-5 sm:p-6 shadow-xl space-y-5">
+            <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-6 shadow-xl space-y-5">
               {/* CURRENT PLAYER STATUS BAR */}
-              <div className="flex items-center justify-between border-b border-[#162b4a] pb-3.5 text-xs">
-                <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#162b4a] pb-3.5 text-xs">
+                <div className="flex items-center flex-wrap gap-2">
                   <span className="uppercase font-bold tracking-wider text-[#a1b3cb]">
                     On Stage
                   </span>
@@ -1041,7 +1323,16 @@ export function AdminLiveAuctionControl({
                 </div>
 
                 <span className="text-[#a1b3cb] font-semibold">
-                  {auctionState.round === 'unsold' ? 'Unsold Round' : 'Regular Round'}
+                  {auctionState.round === 'unsold'
+                    ? 'Unsold Player Round'
+                    : auctionState.activeSlotNumber
+                    ? `Slot ${auctionState.activeSlotNumber}${
+                        auctionState.activeSlotName &&
+                        auctionState.activeSlotName !== `Slot ${auctionState.activeSlotNumber}`
+                          ? ` · ${auctionState.activeSlotName}`
+                          : ''
+                      } (${activeSlotUpcomingPlayers.length} left)`
+                    : 'Regular Round'}
                 </span>
               </div>
 
@@ -1410,7 +1701,7 @@ export function AdminLiveAuctionControl({
               </div>
 
               {/* PRIMARY DECISIONS: MARK SOLD / MARK UNSOLD / NEXT PLAYER */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleMarkSold}
@@ -1419,9 +1710,9 @@ export function AdminLiveAuctionControl({
                     auctionState.status === 'paused' ||
                     auctionState.playerStatus === 'sold'
                   }
-                  className="min-h-[52px] py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="min-h-[50px] sm:min-h-[52px] py-3 px-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
                 >
-                  <Check className="w-5 h-5 stroke-[3]" />
+                  <Check className="w-5 h-5 stroke-[3] shrink-0" />
                   <span>MARK SOLD</span>
                 </button>
 
@@ -1433,9 +1724,9 @@ export function AdminLiveAuctionControl({
                     auctionState.status === 'paused' ||
                     auctionState.playerStatus === 'unsold'
                   }
-                  className="min-h-[52px] py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="min-h-[50px] sm:min-h-[52px] py-3 px-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.98] text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
                 >
-                  <X className="w-5 h-5 stroke-[3]" />
+                  <X className="w-5 h-5 stroke-[3] shrink-0" />
                   <span>MARK UNSOLD</span>
                 </button>
 
@@ -1443,27 +1734,120 @@ export function AdminLiveAuctionControl({
                   type="button"
                   onClick={handleNextPlayer}
                   disabled={submitting || auctionState.status === 'paused'}
-                  className="min-h-[52px] py-3 px-4 rounded-2xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] active:scale-[0.98] text-[#060c16] font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="min-h-[50px] sm:min-h-[52px] py-3 px-3.5 rounded-2xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] active:scale-[0.98] text-[#060c16] font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
                 >
                   <span>NEXT PLAYER</span>
-                  <SkipForward className="w-5 h-5 fill-current" />
+                  <SkipForward className="w-5 h-5 fill-current shrink-0" />
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* RIGHT COLUMN: LIVE PURSES & QUEUES */}
+        {/* RIGHT COLUMN: SLOT RELEASE MANAGER, LIVE PURSES & QUEUES */}
         <div
-          className={`lg:col-span-4 space-y-5 ${
+          className={`lg:col-span-4 space-y-5 min-w-0 ${
             mobileTab !== 'desk' ? 'block' : 'hidden lg:block'
           }`}
         >
-          {/* TEAM PURSES */}
-          <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-5 shadow-xl space-y-3">
+          {/* ADMIN SLOT RELEASE MANAGER (Visible on desktop + 'Slots' mobile tab) */}
+          <div
+            className={`rounded-3xl bg-[#0a1526] border border-[#f5d77f]/30 p-4 sm:p-5 shadow-xl space-y-3 ${
+              mobileTab === 'queue' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#162b4a]">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[#f5d77f] inline-flex items-center gap-2">
+                <Layers className="w-4 h-4 shrink-0" />
+                <span>Slot Release Control</span>
+              </h3>
+              <span className="text-[11px] text-[#a1b3cb] font-semibold tabular-nums">
+                {slotSummaries.length} Slots
+              </span>
+            </div>
+
+            {slotSummaries.length === 0 ? (
+              <p className="text-xs text-[#a1b3cb] py-2 text-center">No slots configured yet.</p>
+            ) : (
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                {slotSummaries.map((slot) => {
+                  const hasCustomName =
+                    slot.slotName && slot.slotName !== `Slot ${slot.slotNumber}`;
+                  const canRelease =
+                    slot.upcomingCount > 0 && !slot.isActive && !submitting;
+
+                  return (
+                    <div
+                      key={slot.slotNumber}
+                      className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border text-xs ${
+                        slot.isActive
+                          ? 'bg-[#0e1e36] border-[#f5d77f] text-white'
+                          : slot.isCompleted
+                          ? 'bg-[#060c16]/60 border-[#162b4a] text-[#a1b3cb] opacity-75'
+                          : 'bg-[#060c16] border-[#162b4a] text-white'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-black truncate flex items-center gap-1.5">
+                          <span>Slot {slot.slotNumber}</span>
+                          {hasCustomName && (
+                            <span className="text-[#c5d3e8] font-semibold truncate">
+                              &middot; {slot.slotName}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-[#a1b3cb] tabular-nums block">
+                          {slot.upcomingCount} ready &middot; {slot.soldCount} sold &middot;{' '}
+                          {slot.unsoldCount} unsold
+                        </span>
+                      </div>
+
+                      {slot.isActive ? (
+                        <span className="px-2.5 py-1 rounded-lg bg-[#f5d77f] text-[#060c16] font-black text-[10px] uppercase tracking-wider shrink-0 whitespace-nowrap">
+                          Live
+                        </span>
+                      ) : slot.isCompleted ? (
+                        <span className="px-2.5 py-1 rounded-lg bg-emerald-950/70 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase shrink-0 whitespace-nowrap">
+                          Done
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!canRelease}
+                          onClick={() => handleReleaseSlot(slot.slotNumber)}
+                          className="min-h-[34px] px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#fff4c2] to-[#f5d77f] hover:from-white hover:to-[#f5d77f] text-[#060c16] font-black text-[11px] uppercase tracking-wide shrink-0 cursor-pointer disabled:opacity-40 whitespace-nowrap"
+                        >
+                          Release
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {unsoldPlayers.length > 0 && auctionState?.round !== 'unsold' && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleStartUnsoldRound}
+                className="w-full min-h-[38px] px-3 py-2 rounded-xl bg-rose-950/75 hover:bg-rose-900 border border-rose-500/45 text-rose-200 font-black text-xs inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Release Unsold Round ({unsoldPlayers.length})</span>
+              </button>
+            )}
+          </div>
+
+          {/* TEAM PURSES (Visible on desktop + 'Purses' mobile tab) */}
+          <div
+            className={`rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-5 shadow-xl space-y-3 ${
+              mobileTab === 'teams' ? 'block' : 'hidden lg:block'
+            }`}
+          >
             <div className="flex items-center justify-between pb-2.5 border-b border-[#162b4a]">
               <h3 className="text-xs font-black uppercase tracking-wider text-[#f5d77f] inline-flex items-center gap-2">
-                <Shield className="w-4 h-4" />
+                <Shield className="w-4 h-4 shrink-0" />
                 <span>Team Purses</span>
               </h3>
               <span className="text-xs text-[#a1b3cb] font-semibold tabular-nums">
@@ -1475,13 +1859,13 @@ export function AdminLiveAuctionControl({
               {teams.map((t) => (
                 <div
                   key={t.id}
-                  className={`flex items-center justify-between p-2.5 rounded-xl border text-xs ${
+                  className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border text-xs ${
                     t.id === selectedTeamId
                       ? 'bg-[#f5d77f] text-[#060c16] border-[#fff4c2] font-bold'
                       : 'bg-[#060c16] border-[#162b4a] text-white'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 truncate">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <img
                       src={t.logoUrl}
                       alt={t.name}
@@ -1515,11 +1899,65 @@ export function AdminLiveAuctionControl({
             </div>
           </div>
 
-          {/* UNSOLD POOL */}
-          <div className="rounded-3xl bg-[#0a1526] border border-[#162b4a] p-5 shadow-xl space-y-3">
+          {/* UPCOMING QUEUE IN ACTIVE SLOT (Visible on desktop + 'Slots' mobile tab) */}
+          <div
+            className={`rounded-3xl bg-[#0a1526] border border-[#162b4a] p-4 sm:p-5 shadow-xl space-y-3 ${
+              mobileTab === 'queue' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#162b4a]">
+              <h3 className="text-xs font-black uppercase tracking-wider text-white truncate">
+                {auctionState?.activeSlotNumber
+                  ? `Up Next in Slot ${auctionState.activeSlotNumber} (${activeSlotUpcomingPlayers.length})`
+                  : `All Upcoming (${upcomingPlayers.length})`}
+              </h3>
+            </div>
+
+            {activeSlotUpcomingPlayers.length === 0 ? (
+              <p className="text-xs text-[#a1b3cb] py-3 text-center">
+                {auctionState?.activeSlotNumber
+                  ? `No more upcoming players in Slot ${auctionState.activeSlotNumber}. Release another slot when ready.`
+                  : 'All regular roster players presented.'}
+              </p>
+            ) : (
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                {activeSlotUpcomingPlayers.slice(0, 6).map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-[#162b4a] text-xs"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={p.photoUrl}
+                        alt={p.name}
+                        referrerPolicy="no-referrer"
+                        className="w-7 h-7 rounded-lg object-cover object-top border border-[#224270] shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <span className="font-bold text-white truncate block">{p.name}</span>
+                        <span className="text-[10px] text-[#a1b3cb] truncate block">
+                          {p.role} &middot; Slot {p.slotNumber || 1}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-[#f5d77f] font-bold shrink-0 tabular-nums">
+                      ₹ {p.basePoints}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* UNSOLD POOL (Visible on desktop + 'Slots' mobile tab) */}
+          <div
+            className={`rounded-3xl bg-[#0a1526] border border-[#162b4a] p-4 sm:p-5 shadow-xl space-y-3 ${
+              mobileTab === 'queue' ? 'block' : 'hidden lg:block'
+            }`}
+          >
             <div className="flex items-center justify-between pb-2.5 border-b border-[#162b4a]">
               <h3 className="text-xs font-black uppercase tracking-wider text-rose-400 inline-flex items-center gap-2">
-                <Users className="w-4 h-4" />
+                <Users className="w-4 h-4 shrink-0" />
                 <span>Unsold Pool ({unsoldPlayers.length})</span>
               </h3>
             </div>
@@ -1531,7 +1969,7 @@ export function AdminLiveAuctionControl({
                 {unsoldPlayers.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between p-2 rounded-xl bg-[#060c16] border border-rose-500/25 text-xs"
+                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-rose-500/25 text-xs"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <img
@@ -1546,46 +1984,6 @@ export function AdminLiveAuctionControl({
                       </div>
                     </div>
                     <span className="text-rose-400 font-black shrink-0 tabular-nums">
-                      ₹ {p.basePoints}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* UPCOMING QUEUE */}
-          <div className="rounded-3xl bg-[#0a1526] border border-[#162b4a] p-5 shadow-xl space-y-3">
-            <div className="flex items-center justify-between pb-2.5 border-b border-[#162b4a]">
-              <h3 className="text-xs font-black uppercase tracking-wider text-white">
-                Up Next ({upcomingPlayers.length})
-              </h3>
-            </div>
-
-            {upcomingPlayers.length === 0 ? (
-              <p className="text-xs text-[#a1b3cb] py-3 text-center">
-                All regular roster players presented.
-              </p>
-            ) : (
-              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                {upcomingPlayers.slice(0, 6).map((p) => (
-                  <div
-                    key={p.id}
-                    className="flex items-center justify-between p-2 rounded-xl bg-[#060c16] border border-[#162b4a] text-xs"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={p.photoUrl}
-                        alt={p.name}
-                        referrerPolicy="no-referrer"
-                        className="w-7 h-7 rounded-lg object-cover object-top border border-[#224270] shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <span className="font-bold text-white truncate block">{p.name}</span>
-                        <span className="text-[10px] text-[#a1b3cb]">{p.role}</span>
-                      </div>
-                    </div>
-                    <span className="text-[#f5d77f] font-bold shrink-0 tabular-nums">
                       ₹ {p.basePoints}
                     </span>
                   </div>

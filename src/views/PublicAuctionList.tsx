@@ -55,9 +55,9 @@ export function PublicAuctionList({
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 flex flex-col justify-between overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 flex flex-col justify-between overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
       <AuctionLiveBackdrop intensity="ambient" />
-      <div className="relative z-10 max-w-6xl mx-auto w-full space-y-8">
+      <div className="relative z-10 max-w-6xl mx-auto w-full space-y-6 sm:space-y-8">
         <ZPLAuctionStageHero
           auctions={auctions}
           onSelectAuction={onSelectAuction}
@@ -95,16 +95,16 @@ export function PublicAuctionList({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {auctions.map((auc) => (
                 <button
                   key={auc.id}
                   type="button"
                   onClick={() => onSelectAuction(auc.id)}
-                  className="group text-left cursor-pointer rounded-2xl bg-[#0a1526] hover:bg-[#0e1f38] border border-[#f5d77f]/25 hover:border-[#f5d77f]/65 p-5 sm:p-6 transition-colors flex flex-col justify-between gap-4 text-white"
+                  className="group text-left cursor-pointer rounded-2xl bg-[#0a1526] hover:bg-[#0e1f38] border border-[#f5d77f]/25 hover:border-[#f5d77f]/65 p-4 sm:p-5 lg:p-6 transition-colors flex flex-col justify-between gap-4 text-white min-w-0"
                 >
-                  <div className="space-y-2.5 w-full">
-                    <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider">
+                  <div className="space-y-2.5 w-full min-w-0">
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider flex-wrap">
                       <span
                         className={
                           auc.status === 'live'
@@ -123,18 +123,18 @@ export function PublicAuctionList({
                       )}
                     </div>
 
-                    <h3 className="text-lg sm:text-xl font-black text-white group-hover:text-[#f5d77f] transition-colors leading-snug">
+                    <h3 className="text-base sm:text-lg lg:text-xl font-black text-white group-hover:text-[#f5d77f] transition-colors leading-snug break-words">
                       {auc.name}
                     </h3>
 
-                    <div className="flex items-center gap-3 text-xs text-[#a1b3cb] font-medium">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-[#f5d77f]" />
+                    <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-[#a1b3cb] font-medium">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <Calendar className="w-3.5 h-3.5 text-[#f5d77f] shrink-0" />
                         {auc.date}
                       </span>
                       <span aria-hidden="true">&middot;</span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-[#f5d77f]" />
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <Clock className="w-3.5 h-3.5 text-[#f5d77f] shrink-0" />
                         {auc.time}
                       </span>
                     </div>
@@ -142,7 +142,7 @@ export function PublicAuctionList({
 
                   <div className="w-full pt-3 border-t border-[#162b4a] flex items-center justify-between text-xs text-[#f5d77f] font-black">
                     <span>Open Live Screen</span>
-                    <ArrowRight className="w-4 h-4 text-[#f5d77f] group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="w-4 h-4 text-[#f5d77f] group-hover:translate-x-1 transition-transform shrink-0" />
                   </div>
                 </button>
               ))}
@@ -153,8 +153,8 @@ export function PublicAuctionList({
         <SocialFollowStrip variant="dark" />
       </div>
 
-      <footer className="relative z-10 max-w-6xl mx-auto w-full pt-6 mt-10 border-t border-[#162b4a] flex items-center justify-center gap-2 text-xs text-[#a1b3cb]">
-        <Trophy className="w-4 h-4 text-[#f5d77f]" />
+      <footer className="relative z-10 max-w-6xl mx-auto w-full pt-5 sm:pt-6 mt-8 sm:mt-10 border-t border-[#162b4a] flex items-center justify-center gap-2 text-center text-xs text-[#a1b3cb]">
+        <Trophy className="w-4 h-4 text-[#f5d77f] shrink-0" />
         <span className="font-bold text-white">ZPL &middot; Zep Premier League (Zep Krida Mandal)</span>
       </footer>
     </div>

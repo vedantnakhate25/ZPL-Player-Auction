@@ -21,6 +21,8 @@ export interface Auction {
   adminEmail: string;
   scheduledStartTime?: string;
   round?: AuctionRound;
+  activeSlotNumber?: number | null;
+  releasedSlots?: number[];
   preAuctionPhotos?: PreAuctionPhoto[];
   createdAt: string;
   updatedAt: string;
@@ -65,6 +67,10 @@ export interface AuctionState {
   auctionName: string;
   status: AuctionStatus;
   round: AuctionRound;
+  activeSlotNumber?: number | null;
+  activeSlotName?: string | null;
+  releasedSlots?: number[];
+  slotReleaseStatus?: 'awaiting_slot' | 'slot_active' | 'unsold_round';
   currentPlayerId: string | null;
   currentPlayerName?: string;
   currentPlayerRole?: PlayerRole;

@@ -133,7 +133,7 @@ function PreAuctionSlideshowComponent({
         className={`relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#0a1526] via-[#060c16] to-[#0a1526] border border-[#f5d77f]/25 shadow-2xl ${
           isProjectorMode
             ? 'w-full flex-1 min-h-0 h-full flex flex-col'
-            : 'h-[520px] sm:h-[590px] md:h-[640px]'
+            : 'h-[390px] sm:h-[490px] md:h-[560px] lg:h-[600px]'
         }`}
       >
         {/* SLIDE WITH SMOOTH GPU-ACCELERATED TRANSITION */}
@@ -147,11 +147,11 @@ function PreAuctionSlideshowComponent({
               transition={{ duration: 0.35, ease: 'easeOut' }}
               style={{ willChange: 'opacity, transform' }}
               className={`absolute inset-0 flex flex-col items-center justify-between min-h-0 overflow-hidden ${
-                isProjectorMode ? 'p-2 sm:p-3 md:p-4' : 'p-4 sm:p-6 md:p-8'
+                isProjectorMode ? 'p-2 sm:p-3 md:p-4' : 'p-3.5 sm:p-6 md:p-8'
               }`}
             >
               {/* TOP ROW: CATEGORY PILL & LIVE STATUS */}
-              <div className="w-full flex items-center justify-between z-20 shrink-0">
+              <div className="w-full flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
                 <span
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-md ${
                     isSocialSlide
@@ -246,7 +246,8 @@ function PreAuctionSlideshowComponent({
                     <img
                       src={currentSlide.url}
                       alt={currentSlide.title}
-                      className="max-h-[340px] sm:max-h-[420px] md:max-h-[460px] w-auto object-contain rounded-2xl"
+                      referrerPolicy="no-referrer"
+                      className="max-h-[210px] sm:max-h-[320px] md:max-h-[400px] lg:max-h-[430px] w-auto object-contain rounded-2xl"
                     />
                   </div>
                 </div>

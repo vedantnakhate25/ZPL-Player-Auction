@@ -380,41 +380,41 @@ export function AdminManagePlayers({
   });
 
   return (
-    <div className="min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#13243f]">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-[#13243f]">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               onClick={onBack}
-              className="p-2.5 rounded-2xl bg-[#0a1526] border border-[#f5d77f]/30 hover:bg-[#0e1f38] text-[#f5d77f] hover:text-[#fff4c2] transition-colors cursor-pointer"
+              className="p-2.5 rounded-2xl bg-[#0a1526] border border-[#f5d77f]/30 hover:bg-[#0e1f38] text-[#f5d77f] hover:text-[#fff4c2] transition-colors cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <div className="w-12 h-12 rounded-full bg-[#081220] border-2 border-[#f5d77f]/60 p-0.5 flex items-center justify-center shadow-lg ring-1 ring-[#f5d77f]/30 shrink-0 overflow-hidden">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#081220] border-2 border-[#f5d77f]/60 p-0.5 flex items-center justify-center shadow-lg ring-1 ring-[#f5d77f]/30 shrink-0 overflow-hidden">
               <img
                 src="/assets/aistudio/file_00000000661882118ee895643705c2c1_2d4830dd.png"
                 alt="ZPL Official Logo"
                 className="w-full h-full object-contain filter contrast-105"
               />
             </div>
-            <div>
-              <span className="text-xs uppercase font-black tracking-wider text-[#f5d77f]">
+            <div className="min-w-0 flex-1">
+              <span className="text-[11px] sm:text-xs uppercase font-black tracking-wider text-[#f5d77f] block truncate">
                 {auctionName}
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              <h1 className="text-lg sm:text-2xl lg:text-3xl font-black text-white tracking-tight truncate">
                 Manage Auction Players ({players.length})
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
             {/* SLOT FILTER */}
             {availableSlots.length > 1 && (
               <select
                 value={slotFilter}
                 onChange={(e) => setSlotFilter(e.target.value)}
-                className="px-3.5 py-2.5 rounded-2xl bg-[#0a1526] border border-[#13243f] text-xs sm:text-sm font-bold text-[#f5d77f] focus:outline-none focus:ring-2 focus:ring-[#f5d77f] cursor-pointer"
+                className="max-w-full px-3 sm:px-3.5 py-2.5 rounded-2xl bg-[#0a1526] border border-[#13243f] text-xs sm:text-sm font-bold text-[#f5d77f] focus:outline-none focus:ring-2 focus:ring-[#f5d77f] cursor-pointer"
               >
                 <option value="all">All Slots ({availableSlots.length})</option>
                 {availableSlots.map((s) => {
@@ -432,7 +432,7 @@ export function AdminManagePlayers({
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="px-3.5 py-2.5 rounded-2xl bg-[#0a1526] border border-[#13243f] text-xs sm:text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#f5d77f] cursor-pointer"
+              className="max-w-full px-3 sm:px-3.5 py-2.5 rounded-2xl bg-[#0a1526] border border-[#13243f] text-xs sm:text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-[#f5d77f] cursor-pointer"
             >
               <option value="all">All Roles</option>
               {ROLES.map((r) => (
@@ -444,9 +444,9 @@ export function AdminManagePlayers({
 
             <button
               onClick={handleOpenAdd}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] hover:from-[#fff0b8] hover:to-[#ebc860] text-[#060c16] font-black text-sm transition-all shadow-lg shadow-amber-900/30 cursor-pointer active:scale-98"
+              className="flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] hover:from-[#fff0b8] hover:to-[#ebc860] text-[#060c16] font-black text-xs sm:text-sm transition-all shadow-lg shadow-amber-900/30 cursor-pointer active:scale-98 whitespace-nowrap"
             >
-              <Plus className="w-4 h-4 stroke-[3]" />
+              <Plus className="w-4 h-4 stroke-[3] shrink-0" />
               <span>Add Player</span>
             </button>
           </div>

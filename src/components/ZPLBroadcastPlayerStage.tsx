@@ -375,8 +375,8 @@ function ZPLBroadcastPlayerStageComponent({
                 <div
                   className={`relative ${
                     isProjectorMode
-                      ? 'w-36 h-36 sm:w-44 sm:h-44 md:w-52 md:h-52 lg:w-60 lg:h-60'
-                      : 'w-44 h-44 sm:w-52 sm:h-52 md:w-56 md:h-56 lg:w-64 lg:h-64'
+                      ? 'w-32 h-32 sm:w-40 sm:h-40 md:w-44 md:h-44 lg:w-44 lg:h-44 xl:w-52 xl:h-52 2xl:w-60 2xl:h-60'
+                      : 'w-36 h-36 sm:w-44 sm:h-44 md:w-48 md:h-48 lg:w-44 lg:h-44 xl:w-56 xl:h-56 2xl:w-64 2xl:h-64'
                   }`}
                 >
                   <div className="relative w-full h-full rounded-2xl p-[2.5px] shadow-xl overflow-hidden">
@@ -438,8 +438,8 @@ function ZPLBroadcastPlayerStageComponent({
                     <h3
                       className={`${
                         isProjectorMode
-                          ? 'text-xl sm:text-2xl md:text-3xl'
-                          : 'text-2xl sm:text-3xl md:text-4xl'
+                          ? 'text-xl sm:text-2xl lg:text-2xl xl:text-3xl'
+                          : 'text-xl sm:text-2xl md:text-3xl lg:text-2xl xl:text-4xl'
                       } font-black text-white uppercase tracking-tight leading-tight break-words`}
                     >
                       {playerName}
@@ -459,15 +459,15 @@ function ZPLBroadcastPlayerStageComponent({
 
                 {/* Broadcast Metrics Row — Equal-Height Cells, Zero Overlap, Aligned Baselines */}
                 <div className="grid grid-cols-3 items-stretch rounded-xl bg-[#060d17] border border-[#162b4a] divide-x divide-[#162b4a] overflow-hidden">
-                  <div className="flex flex-col items-center justify-center gap-1.5 px-1.5 py-2.5 sm:px-3 sm:py-3.5 min-w-0 overflow-hidden text-center">
+                  <div className="flex flex-col items-center justify-center gap-1 px-1.5 py-2.5 sm:px-2.5 sm:py-3 min-w-0 overflow-hidden text-center">
                     <span className="text-[9px] min-[380px]:text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#a1b3cb] leading-tight truncate max-w-full">
                       Base Price
                     </span>
                     <span
                       className={`${
                         isProjectorMode
-                          ? 'text-sm sm:text-base md:text-lg'
-                          : 'text-sm min-[380px]:text-base sm:text-lg md:text-xl'
+                          ? 'text-xs sm:text-sm md:text-base xl:text-lg'
+                          : 'text-xs min-[380px]:text-sm sm:text-base lg:text-base xl:text-xl'
                       } font-black text-white tracking-tight leading-none tabular-nums whitespace-nowrap`}
                     >
                       ₹ {basePoints}{' '}
@@ -475,15 +475,15 @@ function ZPLBroadcastPlayerStageComponent({
                     </span>
                   </div>
 
-                  <div className="flex flex-col items-center justify-center gap-1.5 px-1.5 py-2.5 sm:px-3 sm:py-3.5 min-w-0 overflow-hidden text-center">
+                  <div className="flex flex-col items-center justify-center gap-1 px-1.5 py-2.5 sm:px-2.5 sm:py-3 min-w-0 overflow-hidden text-center">
                     <span className="text-[9px] min-[380px]:text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#a1b3cb] leading-tight truncate max-w-full">
                       Pool / Slot
                     </span>
                     <span
                       className={`${
                         isProjectorMode
-                          ? 'text-sm sm:text-base md:text-lg'
-                          : 'text-sm min-[380px]:text-base sm:text-lg md:text-xl'
+                          ? 'text-xs sm:text-sm md:text-base xl:text-lg'
+                          : 'text-xs min-[380px]:text-sm sm:text-base lg:text-base xl:text-xl'
                       } font-black text-[#f5d77f] tracking-tight leading-none truncate max-w-full`}
                       title={slotLabel}
                     >
@@ -491,15 +491,15 @@ function ZPLBroadcastPlayerStageComponent({
                     </span>
                   </div>
 
-                  <div className="flex flex-col items-center justify-center gap-1.5 px-1.5 py-2.5 sm:px-3 sm:py-3.5 min-w-0 overflow-hidden text-center">
+                  <div className="flex flex-col items-center justify-center gap-1 px-1.5 py-2.5 sm:px-2.5 sm:py-3 min-w-0 overflow-hidden text-center">
                     <span className="text-[9px] min-[380px]:text-[10px] sm:text-xs font-bold uppercase tracking-wide text-[#a1b3cb] leading-tight truncate max-w-full">
                       {isSold ? 'Final Price' : isBiddingActive ? 'Current Bid' : 'Opening Bid'}
                     </span>
                     <span
                       className={`${
                         isProjectorMode
-                          ? 'text-sm sm:text-base md:text-lg'
-                          : 'text-sm min-[380px]:text-base sm:text-lg md:text-xl'
+                          ? 'text-xs sm:text-sm md:text-base xl:text-lg'
+                          : 'text-xs min-[380px]:text-sm sm:text-base lg:text-base xl:text-xl'
                       } font-black tracking-tight leading-none tabular-nums whitespace-nowrap ${
                         isSold ? 'text-emerald-400' : isUnsold ? 'text-rose-400' : 'text-[#fff4c2]'
                       }`}
@@ -652,39 +652,39 @@ function ZPLBroadcastPlayerStageComponent({
                     {holdingTeam.name}
                   </h3>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-stretch">
-                    <div className="rounded-xl bg-[#060d17] border border-[#162b4a] p-2.5 flex flex-col items-center justify-center text-center">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-2 items-stretch">
+                    <div className="rounded-xl bg-[#060d17] border border-[#162b4a] p-2 sm:p-2.5 flex flex-col items-center justify-center text-center min-w-0">
                       <span className="text-[10px] font-bold uppercase tracking-wide text-[#a1b3cb] block mb-0.5 whitespace-nowrap">
                         Purse Left
                       </span>
-                      <span className="text-sm sm:text-base md:text-lg font-black text-emerald-400 block leading-tight tabular-nums whitespace-nowrap">
+                      <span className="text-sm sm:text-base xl:text-lg font-black text-emerald-400 block leading-tight tabular-nums whitespace-nowrap">
                         ₹ {holdingTeam.remainingPurse?.toLocaleString() ?? 0}
                       </span>
                     </div>
 
-                    <div className="rounded-xl bg-[#060d17] border border-[#162b4a] p-2.5 flex flex-col items-center justify-center text-center">
+                    <div className="rounded-xl bg-[#060d17] border border-[#162b4a] p-2 sm:p-2.5 flex flex-col items-center justify-center text-center min-w-0">
                       <span className="text-[10px] font-bold uppercase tracking-wide text-[#a1b3cb] block mb-0.5 whitespace-nowrap">
                         Squad
                       </span>
-                      <span className="text-sm sm:text-base md:text-lg font-black text-white block leading-tight tabular-nums whitespace-nowrap">
+                      <span className="text-sm sm:text-base xl:text-lg font-black text-white block leading-tight tabular-nums whitespace-nowrap">
                         {holdingTeam.purchasedPlayerCount ?? 0} / 15
                       </span>
                     </div>
 
-                    <div className="rounded-xl bg-[#060d17] border border-[#162b4a] p-2.5 flex flex-col items-center justify-center text-center">
+                    <div className="rounded-xl bg-[#060d17] border border-[#162b4a] p-2 sm:p-2.5 flex flex-col items-center justify-center text-center min-w-0">
                       <span className="text-[10px] font-bold uppercase tracking-wide text-[#a1b3cb] block mb-0.5 whitespace-nowrap">
                         Spent
                       </span>
-                      <span className="text-sm sm:text-base md:text-lg font-black text-[#f5d77f] block leading-tight tabular-nums whitespace-nowrap">
+                      <span className="text-sm sm:text-base xl:text-lg font-black text-[#f5d77f] block leading-tight tabular-nums whitespace-nowrap">
                         ₹ {(holdingTeam.totalSpent ?? 0).toLocaleString()}
                       </span>
                     </div>
 
-                    <div className="rounded-xl bg-[#f5d77f]/15 border border-[#f5d77f]/70 p-2.5 flex flex-col items-center justify-center text-center">
+                    <div className="rounded-xl bg-[#f5d77f]/15 border border-[#f5d77f]/70 p-2 sm:p-2.5 flex flex-col items-center justify-center text-center min-w-0">
                       <span className="text-[10px] font-black uppercase tracking-wide text-[#f5d77f] block mb-0.5 whitespace-nowrap">
                         {isSold ? 'Final Bid' : 'Active Bid'}
                       </span>
-                      <span className="text-sm sm:text-base md:text-lg font-black text-white block leading-tight tabular-nums whitespace-nowrap">
+                      <span className="text-sm sm:text-base xl:text-lg font-black text-white block leading-tight tabular-nums whitespace-nowrap">
                         <span className="text-[#f5d77f] mr-0.5">₹</span>
                         {currentBid}{' '}
                         <span className="text-[10px] text-[#f5d77f] font-black uppercase">PTS</span>
@@ -713,16 +713,16 @@ function ZPLBroadcastPlayerStageComponent({
         </div>
         </div>
 
-        {/* RIGHT SIDEBAR: PAST / LAST SOLD PLAYER SHOWCASE (Desktop & Projector Widescreen Only) */}
+        {/* RIGHT SIDEBAR: PAST / LAST SOLD PLAYER SHOWCASE (Laptop, Desktop & Projector Widescreen Only — Hidden on Mobile & Tablet) */}
         <aside
-          className={`hidden lg:flex w-full lg:w-[290px] xl:w-[315px] shrink-0 flex-col ${
+          className={`hidden lg:flex lg:w-[232px] xl:w-[272px] 2xl:w-[308px] shrink-0 flex-col ${
             isProjectorMode ? 'min-h-0' : ''
           }`}
         >
           <div className="relative w-full h-full rounded-2xl bg-gradient-to-b from-[#0b172a] via-[#081220] to-[#060d18] border border-[#f5d77f]/35 shadow-xl overflow-hidden flex flex-col">
             {/* Sidebar Header Strip */}
             <div
-              className={`px-4 ${
+              className={`px-3 xl:px-4 ${
                 isProjectorMode ? 'py-1.5' : 'py-2.5'
               } bg-[#0c1a30] border-b border-[#f5d77f]/25 flex items-center justify-center gap-2 shrink-0`}
             >
@@ -735,13 +735,13 @@ function ZPLBroadcastPlayerStageComponent({
             {lastSoldPlayer ? (
               <div
                 className={`flex-1 flex flex-col justify-between ${
-                  isProjectorMode ? 'p-3 gap-2.5' : 'p-4 gap-4'
+                  isProjectorMode ? 'p-2.5 xl:p-3 gap-2' : 'p-3 xl:p-4 gap-3'
                 }`}
               >
                 {/* Inner Framed Broadcast Card with Continuous Animated Player Backdrop */}
                 <div
                   className={`relative overflow-hidden flex-1 rounded-2xl bg-[#060d17] border border-[#162b4a] flex flex-col items-center justify-between text-center ${
-                    isProjectorMode ? 'p-3 gap-2.5' : 'p-4 gap-3.5'
+                    isProjectorMode ? 'p-2.5 xl:p-3 gap-2' : 'p-3 xl:p-4 gap-3'
                   }`}
                 >
                   <PlayerAuraBackdrop
@@ -750,8 +750,8 @@ function ZPLBroadcastPlayerStageComponent({
                     compact
                   />
                   {/* Top Row: Winning Team Logo (left) + SOLD TO / Team Name (right) */}
-                  <div className="relative z-10 w-full flex items-start justify-between gap-2.5">
-                    <div className="w-11 h-11 rounded-xl p-[1.5px] bg-gradient-to-br from-[#f5d77f] via-[#c59f33] to-[#8c6e18] shadow-md shrink-0">
+                  <div className="relative z-10 w-full flex items-start justify-between gap-2">
+                    <div className="w-9 h-9 xl:w-11 xl:h-11 rounded-xl p-[1.5px] bg-gradient-to-br from-[#f5d77f] via-[#c59f33] to-[#8c6e18] shadow-md shrink-0">
                       <div className="w-full h-full rounded-[10px] bg-[#060c16] overflow-hidden flex items-center justify-center">
                         {lastSoldPlayer.teamLogo && !lastSoldTeamLogoError ? (
                           <img
@@ -779,7 +779,7 @@ function ZPLBroadcastPlayerStageComponent({
                       <span className="block text-[10px] font-black uppercase tracking-[0.14em] text-[#f5d77f]">
                         Sold To
                       </span>
-                      <p className="text-xs sm:text-sm font-black uppercase text-white tracking-wide leading-tight break-words mt-0.5">
+                      <p className="text-xs xl:text-sm font-black uppercase text-white tracking-wide leading-tight break-words mt-0.5">
                         {lastSoldPlayer.teamName}
                       </p>
                     </div>
@@ -798,8 +798,8 @@ function ZPLBroadcastPlayerStageComponent({
                     <div
                       className={`relative ${
                         isProjectorMode
-                          ? 'w-32 h-36 xl:w-40 xl:h-44'
-                          : 'w-40 h-44 sm:w-44 sm:h-48'
+                          ? 'w-28 h-32 xl:w-36 xl:h-40'
+                          : 'w-32 h-36 xl:w-40 xl:h-44 2xl:w-44 2xl:h-48'
                       } rounded-2xl p-[2px] shadow-lg overflow-hidden`}
                     >
                       <div

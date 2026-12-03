@@ -111,10 +111,10 @@ function TeamPurseBoardComponent({
       </div>
 
       <div
-        className={`grid gap-2.5 ${
+        className={`grid gap-2.5 sm:gap-3 ${
           isProjectorMode
-            ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-2.5 max-h-[46vh] overflow-y-auto pr-1'
-            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'
+            ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 max-h-[52dvh] overflow-y-auto pr-1'
+            : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
         }`}
       >
         {teams.map((team) => {
@@ -249,11 +249,11 @@ function TeamPurseBoardComponent({
           onClick={() => setSelectedTeam(null)}
         >
           <div
-            className="relative w-full max-w-lg max-h-[90vh] bg-[#0a1526] border border-[#f5d77f]/35 rounded-3xl shadow-2xl overflow-hidden flex flex-col text-white"
+            className="relative w-full max-w-lg max-h-[90dvh] bg-[#0a1526] border border-[#f5d77f]/35 rounded-3xl shadow-2xl overflow-hidden flex flex-col text-white"
             onClick={(e) => e.stopPropagation()}
           >
             {/* MODAL HEADER */}
-            <div className="relative p-5 sm:p-6 bg-[#060c16] border-b border-[#13243f] flex items-start justify-between gap-4">
+            <div className="relative p-4 sm:p-6 bg-[#060c16] border-b border-[#13243f] flex items-start justify-between gap-3 sm:gap-4">
               <div className="flex items-center gap-4 min-w-0">
                 <img
                   src={selectedTeam.logoUrl}

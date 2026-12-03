@@ -88,14 +88,14 @@ function UnsoldRoundBannerComponent({ auctionState }: UnsoldRoundBannerProps) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 10 }}
           transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-3xl mx-auto rounded-3xl bg-gradient-to-b from-[#102342] via-[#0a1526] to-[#060c16] border-2 border-[#f5d77f] p-6 sm:p-10 md:p-12 text-center shadow-[0_28px_90px_rgba(0,0,0,0.85)] overflow-hidden"
+          className="relative w-full max-w-3xl max-h-[92dvh] overflow-y-auto mx-auto rounded-3xl bg-gradient-to-b from-[#102342] via-[#0a1526] to-[#060c16] border-2 border-[#f5d77f] p-5 sm:p-8 md:p-12 text-center shadow-[0_28px_90px_rgba(0,0,0,0.85)]"
         >
           {/* Top Gold Highlight Bar */}
           <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-transparent via-[#f5d77f] to-transparent" />
 
           {/* Official ZPL Crest */}
-          <div className="flex flex-col items-center space-y-5 sm:space-y-6">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#060c16] border-2 border-[#f5d77f] p-1.5 flex items-center justify-center shadow-xl">
+          <div className="flex flex-col items-center space-y-4 sm:space-y-6">
+            <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-[#060c16] border-2 border-[#f5d77f] p-1.5 flex items-center justify-center shadow-xl">
               <img
                 src="/assets/aistudio/file_00000000661882118ee895643705c2c1_2d4830dd.png"
                 alt="ZPL Official Crest"
@@ -103,17 +103,17 @@ function UnsoldRoundBannerComponent({ auctionState }: UnsoldRoundBannerProps) {
               />
             </div>
 
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#f5d77f]/15 border border-[#f5d77f]/60 text-[#f5d77f] text-xs sm:text-sm font-black uppercase tracking-[0.2em]">
-              <RotateCcw className="w-4 h-4 text-[#f5d77f]" />
+            <div className="inline-flex items-center flex-wrap justify-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full bg-[#f5d77f]/15 border border-[#f5d77f]/60 text-[#f5d77f] text-[11px] sm:text-sm font-black uppercase tracking-[0.15em] sm:tracking-[0.2em]">
+              <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#f5d77f] shrink-0" />
               <span>{auctionState?.auctionName || 'ZPL AUCTION'} &middot; RECALL ROUND</span>
             </div>
 
             {/* BIG HEADLINE MESSAGE */}
-            <div className="space-y-2.5 sm:space-y-3">
-              <h2 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight leading-[1.08] bg-gradient-to-b from-white via-[#fff4c2] to-[#e0bc50] bg-clip-text text-transparent text-balance">
+            <div className="space-y-2 sm:space-y-3">
+              <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tight leading-[1.08] bg-gradient-to-b from-white via-[#fff4c2] to-[#e0bc50] bg-clip-text text-transparent text-balance">
                 Unsold Player Round Starts
               </h2>
-              <p className="text-sm sm:text-lg text-[#c5d3e8] font-semibold max-w-xl mx-auto">
+              <p className="text-xs sm:text-base md:text-lg text-[#c5d3e8] font-semibold max-w-xl mx-auto">
                 {playerCount && playerCount > 0
                   ? `${playerCount} unsold ${playerCount === 1 ? 'player is' : 'players are'} returning to the auction stage for bidding.`
                   : 'Unsold players are returning to the auction stage for a fresh round of bidding.'}
@@ -121,12 +121,12 @@ function UnsoldRoundBannerComponent({ auctionState }: UnsoldRoundBannerProps) {
             </div>
 
             {/* COUNTDOWN PLAQUE */}
-            <div className="inline-flex items-center gap-3 px-6 py-3 rounded-2xl bg-[#060c16] border border-[#f5d77f]/55 shadow-lg">
-              <Gavel className="w-5 h-5 sm:w-6 sm:h-6 text-[#f5d77f]" />
-              <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#a1b3cb]">
+            <div className="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-4 sm:px-6 py-2.5 sm:py-3 rounded-2xl bg-[#060c16] border border-[#f5d77f]/55 shadow-lg">
+              <Gavel className="w-4 h-4 sm:w-6 sm:h-6 text-[#f5d77f] shrink-0" />
+              <span className="text-[11px] sm:text-sm font-bold uppercase tracking-wider text-[#a1b3cb]">
                 First Unsold Player On Stage In
               </span>
-              <span className="inline-flex items-center gap-1 text-xl sm:text-2xl font-black text-[#fff4c2] tabular-nums">
+              <span className="inline-flex items-center gap-1 text-lg sm:text-2xl font-black text-[#fff4c2] tabular-nums">
                 <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-[#f5d77f]" />
                 {secondsLeft}s
               </span>

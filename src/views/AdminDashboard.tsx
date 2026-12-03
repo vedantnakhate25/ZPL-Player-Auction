@@ -227,21 +227,21 @@ export function AdminDashboard({
   };
 
   return (
-    <div className="min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
         {/* FEEDBACK BANNER */}
         {feedback && (
           <div
-            className={`p-4 rounded-2xl flex items-center justify-between gap-3 text-sm font-bold animate-in fade-in ${
+            className={`p-3.5 sm:p-4 rounded-2xl flex items-center justify-between gap-3 text-xs sm:text-sm font-bold animate-in fade-in ${
               feedback.type === 'success'
                 ? 'bg-emerald-950/80 border border-emerald-800 text-emerald-300'
                 : 'bg-red-950/80 border border-red-800 text-red-300'
             }`}
           >
-            <span>{feedback.message}</span>
+            <span className="min-w-0 break-words">{feedback.message}</span>
             <button
               onClick={() => setFeedback(null)}
-              className="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white"
+              className="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-white shrink-0"
             >
               ✕
             </button>
@@ -249,41 +249,40 @@ export function AdminDashboard({
         )}
 
         {/* TOP BAR */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#13243f]">
-          <div className="flex items-center gap-3.5">
-            <div className="w-14 h-14 rounded-full bg-[#081220] border-2 border-[#f5d77f]/60 p-1 flex items-center justify-center shadow-xl shadow-[#040811]/90 ring-1 ring-[#f5d77f]/30 shrink-0 overflow-hidden">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-[#13243f]">
+          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#081220] border-2 border-[#f5d77f]/60 p-1 flex items-center justify-center shadow-xl shadow-[#040811]/90 ring-1 ring-[#f5d77f]/30 shrink-0 overflow-hidden">
               <img
                 src="/assets/aistudio/file_00000000661882118ee895643705c2c1_2d4830dd.png"
                 alt="ZPL Official Tournament Crest"
                 className="w-full h-full object-contain filter contrast-105"
               />
             </div>
-            <div>
-              <span className="text-xs uppercase font-black tracking-widest text-[#f5d77f]">
+            <div className="min-w-0 flex-1">
+              <span className="text-[11px] sm:text-xs uppercase font-black tracking-widest text-[#f5d77f] block">
                 Administration Portal
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              <h1 className="text-lg sm:text-2xl lg:text-3xl font-black text-white tracking-tight truncate">
                 ZPL &bull; Zep Premier League Control Desk
               </h1>
-              <p className="text-xs text-[#a1b3cb] mt-0.5 flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Session Active &bull; Authorized Official Desk</span>
+              <p className="text-[11px] sm:text-xs text-[#a1b3cb] mt-0.5 truncate">
+                Session Active &bull; Authorized Official Desk
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center flex-wrap gap-2.5 sm:gap-3 shrink-0">
             <button
               onClick={onNavigateHome}
-              className="px-4 py-2.5 rounded-xl bg-[#0a1526] hover:bg-[#0e1f38] border border-[#f5d77f]/30 text-xs sm:text-sm font-bold text-[#f5d77f] transition-colors shadow-xs cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#0a1526] hover:bg-[#0e1f38] border border-[#f5d77f]/30 text-xs sm:text-sm font-bold text-[#f5d77f] transition-colors shadow-xs cursor-pointer whitespace-nowrap"
             >
               Public Home
             </button>
             <button
               onClick={handleSignOut}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0a1526] hover:bg-rose-950/60 border border-[#13243f] hover:border-rose-800 text-xs sm:text-sm font-bold text-rose-400 transition-colors shadow-xs cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0a1526] hover:bg-rose-950/60 border border-[#13243f] hover:border-rose-800 text-xs sm:text-sm font-bold text-rose-400 transition-colors shadow-xs cursor-pointer whitespace-nowrap"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 shrink-0" />
               <span>Logout</span>
             </button>
           </div>
@@ -375,12 +374,12 @@ export function AdminDashboard({
                   className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/20 hover:border-[#f5d77f]/50 p-5 sm:p-6 shadow-xl hover:shadow-2xl transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-6"
                 >
                   {/* Auction Details */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-3 flex-wrap">
+                  <div className="space-y-2 min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5 flex-wrap">
                       <span
                         className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-xs ${
                           auc.status === 'live'
-                            ? 'bg-red-600 text-white animate-pulse'
+                            ? 'bg-red-600 text-white'
                             : auc.status === 'paused'
                             ? 'bg-[#f5d77f] text-[#060c16] font-black'
                             : auc.status === 'completed'
@@ -398,29 +397,29 @@ export function AdminDashboard({
                       <AuctionLiveViewerTag auctionId={auc.id} />
                     </div>
 
-                    <h3 className="text-xl sm:text-2xl font-black text-white">
+                    <h3 className="text-lg sm:text-2xl font-black text-white break-words">
                       {auc.name}
                     </h3>
 
-                    <div className="flex items-center gap-4 text-xs sm:text-sm text-[#a1b3cb]">
-                      <span className="flex items-center gap-1.5">
-                        <Calendar className="w-4 h-4 text-[#f5d77f]" />
+                    <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-xs sm:text-sm text-[#a1b3cb]">
+                      <span className="flex items-center gap-1.5 whitespace-nowrap">
+                        <Calendar className="w-4 h-4 text-[#f5d77f] shrink-0" />
                         {auc.date}
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-[#f5d77f]" />
+                      <span className="flex items-center gap-1.5 whitespace-nowrap">
+                        <Clock className="w-4 h-4 text-[#f5d77f] shrink-0" />
                         {auc.time}
                       </span>
                     </div>
                   </div>
 
                   {/* Auction Action Buttons */}
-                  <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap gap-2 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#13243f]">
+                  <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap gap-2 pt-3 lg:pt-0 border-t lg:border-t-0 border-[#13243f] shrink-0">
                     <button
                       onClick={() => onOpenControl(auc.id)}
-                      className="col-span-2 sm:col-auto min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] hover:from-[#fff0b8] hover:to-[#ebc860] text-[#060c16] font-black text-xs sm:text-sm transition-all shadow-md shadow-amber-900/20 active:scale-98 cursor-pointer"
+                      className="col-span-2 sm:col-auto min-h-[44px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] hover:from-[#fff0b8] hover:to-[#ebc860] text-[#060c16] font-black text-xs sm:text-sm transition-all shadow-md shadow-amber-900/20 active:scale-98 cursor-pointer whitespace-nowrap"
                     >
-                      <Radio className="w-4 h-4" />
+                      <Radio className="w-4 h-4 shrink-0" />
                       <span>Live Control Desk</span>
                     </button>
 

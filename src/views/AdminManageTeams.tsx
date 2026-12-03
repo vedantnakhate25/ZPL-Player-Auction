@@ -226,29 +226,29 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
   };
 
   return (
-    <div className="min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#13243f]">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-[#13243f]">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               onClick={onBack}
-              className="p-2.5 rounded-2xl bg-[#0a1526] border border-[#f5d77f]/30 hover:bg-[#0e1f38] text-[#f5d77f] hover:text-[#fff4c2] transition-colors cursor-pointer"
+              className="p-2.5 rounded-2xl bg-[#0a1526] border border-[#f5d77f]/30 hover:bg-[#0e1f38] text-[#f5d77f] hover:text-[#fff4c2] transition-colors cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <div className="w-12 h-12 rounded-full bg-[#081220] border-2 border-[#f5d77f]/60 p-0.5 flex items-center justify-center shadow-lg ring-1 ring-[#f5d77f]/30 shrink-0 overflow-hidden">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#081220] border-2 border-[#f5d77f]/60 p-0.5 flex items-center justify-center shadow-lg ring-1 ring-[#f5d77f]/30 shrink-0 overflow-hidden">
               <img
                 src="/assets/aistudio/file_00000000661882118ee895643705c2c1_2d4830dd.png"
                 alt="ZPL Official Logo"
                 className="w-full h-full object-contain filter contrast-105"
               />
             </div>
-            <div>
-              <span className="text-xs uppercase font-black tracking-widest text-[#f5d77f]">
+            <div className="min-w-0 flex-1">
+              <span className="text-[11px] sm:text-xs uppercase font-black tracking-widest text-[#f5d77f] block truncate">
                 {auctionName}
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              <h1 className="text-lg sm:text-2xl lg:text-3xl font-black text-white tracking-tight truncate">
                 Manage Auction Teams ({teams.length})
               </h1>
             </div>
@@ -256,9 +256,9 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
 
           <button
             onClick={handleOpenAdd}
-            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] hover:from-[#fff0b8] hover:to-[#ebc860] text-[#060c16] font-black text-sm transition-all shadow-lg shadow-amber-900/30 cursor-pointer active:scale-98"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] hover:from-[#fff0b8] hover:to-[#ebc860] text-[#060c16] font-black text-sm transition-all shadow-lg shadow-amber-900/30 cursor-pointer active:scale-98 whitespace-nowrap shrink-0"
           >
-            <Plus className="w-4 h-4 stroke-[3]" />
+            <Plus className="w-4 h-4 stroke-[3] shrink-0" />
             <span>Add New Team</span>
           </button>
         </div>
@@ -285,28 +285,29 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {teams.map((t) => (
               <div
                 key={t.id}
-                className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/20 hover:border-[#f5d77f]/50 p-5 shadow-xl hover:shadow-2xl transition-all flex flex-col justify-between space-y-4"
+                className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/20 hover:border-[#f5d77f]/50 p-4 sm:p-5 shadow-xl hover:shadow-2xl transition-all flex flex-col justify-between space-y-4 min-w-0"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <img
                       src={t.logoUrl}
                       alt={t.name}
-                      className="w-14 h-14 rounded-full object-cover border-2 border-[#f5d77f]/60 shadow-md bg-[#060c16]"
+                      referrerPolicy="no-referrer"
+                      className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-[#f5d77f]/60 shadow-md bg-[#060c16] shrink-0"
                     />
-                    <div>
-                      <h3 className="font-black text-white text-lg">{t.name}</h3>
-                      <p className="text-xs text-zinc-400">
+                    <div className="min-w-0">
+                      <h3 className="font-black text-white text-base sm:text-lg truncate">{t.name}</h3>
+                      <p className="text-xs text-zinc-400 tabular-nums">
                         Squad: <strong className="text-amber-400 font-bold">{t.purchasedPlayerCount || 0}</strong> players
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
                     <button
                       onClick={() => handleOpenEdit(t)}
                       className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white transition-colors cursor-pointer"
@@ -355,8 +356,8 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
 
         {/* ADD / EDIT MODAL */}
         {showAddModal && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-lg rounded-3xl bg-zinc-950 border border-zinc-800 p-6 sm:p-8 shadow-2xl space-y-6">
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+            <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl bg-zinc-950 border border-zinc-800 p-5 sm:p-8 shadow-2xl space-y-6">
               <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
                 <h3 className="text-xl font-black text-white">
                   {editingTeam ? 'Edit Team Details' : 'Add New Team'}

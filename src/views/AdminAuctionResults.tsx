@@ -96,35 +96,35 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
   }
 
   return (
-    <div className="min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
         {/* HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#f5d77f]/20">
-          <div className="flex items-center gap-3.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-[#f5d77f]/20">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={onBack}
-              className="p-2.5 rounded-xl bg-[#0a1526] border border-[#f5d77f]/30 hover:bg-[#0f1d33] text-[#fff4c2] hover:text-white transition-colors shadow-sm cursor-pointer"
+              className="p-2.5 rounded-xl bg-[#0a1526] border border-[#f5d77f]/30 hover:bg-[#0f1d33] text-[#fff4c2] hover:text-white transition-colors shadow-sm cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <div className="w-14 h-14 rounded-2xl bg-[#0a1526] border border-[#f5d77f]/40 p-1 flex items-center justify-center shadow-lg ring-1 ring-[#f5d77f]/30 shrink-0 overflow-hidden">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0a1526] border border-[#f5d77f]/40 p-1 flex items-center justify-center shadow-lg ring-1 ring-[#f5d77f]/30 shrink-0 overflow-hidden">
               <img
                 src="/assets/aistudio/file_00000000661882118ee895643705c2c1_2d4830dd.png"
                 alt="ZPL Official Tournament Crest"
                 className="w-full h-full object-contain drop-shadow-[0_0_8px_rgba(245,215,127,0.3)]"
               />
             </div>
-            <div>
-              <span className="text-xs uppercase font-black tracking-wider text-[#f5d77f] block">
+            <div className="min-w-0 flex-1">
+              <span className="text-[11px] sm:text-xs uppercase font-black tracking-wider text-[#f5d77f] block">
                 Official Report
               </span>
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              <h1 className="text-lg sm:text-2xl lg:text-3xl font-black text-white tracking-tight truncate">
                 {auction?.name || 'Auction'} Results &amp; Rosters
               </h1>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => exportAuctionResultsToExcel(auction, teams, players)}
@@ -202,28 +202,29 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
                   className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-5 sm:p-6 space-y-4 shadow-md"
                 >
                   {/* Team Card Header */}
-                  <div className="flex items-center justify-between pb-3 border-b border-[#f5d77f]/15">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#f5d77f]/15">
+                    <div className="flex items-center gap-3 min-w-0">
                       <img
                         src={team.logoUrl}
                         alt={team.name}
-                        className="w-12 h-12 rounded-full object-cover border-2 border-[#f5d77f] shadow-md bg-[#060c16]"
+                        referrerPolicy="no-referrer"
+                        className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-[#f5d77f] shadow-md bg-[#060c16] shrink-0"
                       />
-                      <div>
-                        <h3 className="font-black text-white text-lg">
+                      <div className="min-w-0">
+                        <h3 className="font-black text-white text-base sm:text-lg truncate">
                           {team.name}
                         </h3>
-                        <p className="text-xs text-white/70">
+                        <p className="text-xs text-white/70 tabular-nums">
                           Purchased: <strong className="text-[#f5d77f]">{teamPlayers.length}</strong> players
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-right">
+                    <div className="text-right shrink-0 tabular-nums">
                       <span className="text-xs font-semibold text-[#f5d77f]/80 block">
                         Remaining Purse
                       </span>
-                      <span className="text-lg font-black text-emerald-400">
+                      <span className="text-base sm:text-lg font-black text-emerald-400">
                         {team.remainingPurse} PTS
                       </span>
                       <span className="block text-[11px] text-white/60">

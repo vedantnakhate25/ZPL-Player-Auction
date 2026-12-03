@@ -391,10 +391,10 @@ export function LiveAuctionViewer({
 
   return (
     <div
-      className={`relative bg-[#060c16] text-white selection:bg-[#f5d77f] selection:text-[#060c16] flex flex-col justify-between overflow-x-hidden ${
+      className={`relative bg-[#060c16] text-white selection:bg-[#f5d77f] selection:text-[#060c16] flex flex-col justify-between overflow-x-hidden w-full ${
         isProjectorMode
-          ? 'h-screen max-h-screen w-screen overflow-hidden p-2 select-none'
-          : 'min-h-screen p-4 sm:p-6 lg:p-8'
+          ? 'h-[100dvh] max-h-[100dvh] overflow-hidden p-2 sm:p-2.5 select-none'
+          : 'min-h-[100dvh] p-3 sm:p-5 lg:p-6 xl:p-8'
       }`}
     >
       <AuctionLiveBackdrop
@@ -407,12 +407,12 @@ export function LiveAuctionViewer({
       {/* TOP BAR / HEADER */}
       <header
         className={`relative z-10 w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-4 border-b border-[#162b4a] shrink-0 ${
-          isProjectorMode ? 'pb-1.5 mb-1.5' : 'pb-3.5 sm:pb-4 mb-5 sm:mb-6'
+          isProjectorMode ? 'pb-1.5 mb-1.5' : 'pb-3 sm:pb-4 mb-4 sm:mb-6'
         }`}
       >
         {/* Row 1 (Mobile) / Left Column (Desktop): Back + Title (+ Date/Time on md+) + Mobile Icon Buttons */}
         <div className="flex items-center justify-between gap-2.5 min-w-0">
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
             {onNavigateHome && (
               <button
                 onClick={onNavigateHome}
@@ -432,8 +432,8 @@ export function LiveAuctionViewer({
               >
                 {auction.name}
               </h1>
-              {/* Desktop inline date/time */}
-              <div className="hidden md:flex items-center gap-2 text-xs text-[#a1b3cb] mt-0.5">
+              {/* Desktop inline date/time + active slot */}
+              <div className="hidden md:flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs text-[#a1b3cb] mt-0.5">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <Calendar className="w-3 h-3 text-[#f5d77f]" />
                   {auction.date}
@@ -443,14 +443,25 @@ export function LiveAuctionViewer({
                   <Clock className="w-3 h-3 text-[#f5d77f]" />
                   {auction.time}
                 </span>
-                {auctionState?.round === 'unsold' && (
+                {auctionState?.round === 'unsold' ? (
                   <>
                     <span aria-hidden="true">&middot;</span>
                     <span className="text-rose-400 font-bold uppercase whitespace-nowrap">
                       Unsold Round
                     </span>
                   </>
-                )}
+                ) : auctionState?.status === 'live' && auctionState?.activeSlotNumber ? (
+                  <>
+                    <span aria-hidden="true">&middot;</span>
+                    <span className="text-[#f5d77f] font-bold uppercase whitespace-nowrap">
+                      Slot {auctionState.activeSlotNumber}
+                      {auctionState.activeSlotName &&
+                      auctionState.activeSlotName !== `Slot ${auctionState.activeSlotNumber}`
+                        ? ` · ${auctionState.activeSlotName}`
+                        : ''}
+                    </span>
+                  </>
+                ) : null}
               </div>
             </div>
           </div>
@@ -614,7 +625,7 @@ export function LiveAuctionViewer({
       {/* MAIN VIEWPORT */}
       <main
         className={`relative z-10 w-full max-w-7xl mx-auto flex-1 min-h-0 flex flex-col justify-center ${
-          isProjectorMode ? 'overflow-y-auto md:overflow-hidden' : ''
+          isProjectorMode ? 'overflow-y-auto xl:overflow-hidden' : ''
         }`}
       >
         {auctionState?.status === 'completed' || auction.status === 'completed' ? (
@@ -622,11 +633,11 @@ export function LiveAuctionViewer({
             className={`w-full text-center ${
               isProjectorMode
                 ? 'h-full flex-1 min-h-0 flex flex-col justify-between overflow-y-auto'
-                : 'max-w-4xl mx-auto py-8 px-6 rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 shadow-xl space-y-5'
+                : 'max-w-5xl mx-auto py-6 sm:py-8 px-4 sm:px-6 rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 shadow-xl space-y-5'
             }`}
           >
             <div className="shrink-0 space-y-2.5">
-              <CheckCircle2 className="w-14 h-14 text-[#f5d77f] mx-auto" />
+              <CheckCircle2 className="w-12 h-12 sm:w-14 sm:h-14 text-[#f5d77f] mx-auto" />
               <h2 className="text-2xl sm:text-3xl font-black text-white">Auction Completed</h2>
               <p className="text-[#c5d3e8] text-sm sm:text-base tabular-nums">
                 Players sold: <strong className="text-[#f5d77f] font-black">{soldCount}</strong> /{' '}
@@ -637,7 +648,7 @@ export function LiveAuctionViewer({
                   <button
                     type="button"
                     onClick={() => exportAuctionResultsToExcel(auction, teams, players)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] text-[#060c16] text-xs sm:text-sm font-black uppercase tracking-wider shadow-lg transition-transform active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] text-[#060c16] text-xs sm:text-sm font-black uppercase tracking-wider shadow-lg transition-transform active:scale-[0.98] cursor-pointer whitespace-nowrap"
                   >
                     <FileSpreadsheet className="w-4 h-4 stroke-[2.2]" />
                     <span>Download Excel Results (.xlsx)</span>
@@ -656,6 +667,7 @@ export function LiveAuctionViewer({
           ((auctionState?.status === 'paused' || auction.status === 'paused') && !auctionState?.currentPlayerId) ||
           ((auctionState?.status !== 'live' || auction.status !== 'live') && !auctionState?.currentPlayerId) ||
           (!auctionState?.currentPlayerId &&
+            auctionState?.slotReleaseStatus !== 'awaiting_slot' &&
             soldCount === 0 &&
             unsoldCount === 0 &&
             !auctionState?.lastSoldPlayerName &&
@@ -671,7 +683,7 @@ export function LiveAuctionViewer({
               )}
             </div>
           ) : (
-            <div className="w-full space-y-6">
+            <div className="w-full space-y-5 sm:space-y-6">
               <PreAuctionSlideshow auction={auction} teams={teams} isProjectorMode={false} />
               <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-6 shadow-xl">
                 <TeamPurseBoard teams={teams} players={players} isProjectorMode={false} />
@@ -680,22 +692,32 @@ export function LiveAuctionViewer({
           )
         ) : !auctionState?.currentPlayerId ? (
           isProjectorMode ? (
-            <div className="w-full h-full flex-1 min-h-0 flex flex-col justify-between gap-3 overflow-y-auto md:overflow-hidden">
-              <div className="shrink-0 py-2 px-4 rounded-xl bg-[#0a1526] border border-[#f5d77f]/35 flex items-center justify-center gap-2 text-xs text-[#f5d77f] font-bold max-w-sm mx-auto">
-                <Radio className="w-3.5 h-3.5" />
-                <span>Waiting for Next Player</span>
+            <div className="w-full h-full flex-1 min-h-0 flex flex-col justify-between gap-3 overflow-y-auto xl:overflow-hidden">
+              <div className="shrink-0 py-2 px-4 rounded-xl bg-[#0a1526] border border-[#f5d77f]/35 flex items-center justify-center gap-2 text-xs text-[#f5d77f] font-bold max-w-lg mx-auto text-center">
+                <Radio className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {auctionState?.slotReleaseStatus === 'awaiting_slot'
+                    ? 'Slot Complete — Waiting for Admin to Release Next Slot'
+                    : 'Waiting for Next Player'}
+                </span>
               </div>
               <div className="w-full flex-1 min-h-0 rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-5 overflow-y-auto">
                 <TeamPurseBoard teams={teams} players={players} isProjectorMode={true} />
               </div>
             </div>
           ) : (
-            <div className="w-full space-y-6">
-              <div className="w-full max-w-2xl mx-auto text-center py-8 px-6 rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 shadow-xl space-y-2.5">
-                <Radio className="w-10 h-10 text-[#f5d77f] mx-auto" />
-                <h2 className="text-2xl font-black text-white">Waiting for Next Player</h2>
-                <p className="text-[#c5d3e8] text-sm">
-                  The auction is live. The next player will appear on stage momentarily.
+            <div className="w-full space-y-5 sm:space-y-6">
+              <div className="w-full max-w-2xl mx-auto text-center py-6 sm:py-8 px-4 sm:px-6 rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 shadow-xl space-y-2.5">
+                <Radio className="w-9 h-9 sm:w-10 sm:h-10 text-[#f5d77f] mx-auto" />
+                <h2 className="text-xl sm:text-2xl font-black text-white">
+                  {auctionState?.slotReleaseStatus === 'awaiting_slot'
+                    ? 'Slot Completed — Next Slot Pending'
+                    : 'Waiting for Next Player'}
+                </h2>
+                <p className="text-[#c5d3e8] text-xs sm:text-sm">
+                  {auctionState?.slotReleaseStatus === 'awaiting_slot'
+                    ? 'The current slot is complete. The next slot will begin as soon as the Admin releases it.'
+                    : 'The auction is live. The next player will appear on stage momentarily.'}
                 </p>
               </div>
               <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-6 shadow-xl">
@@ -707,7 +729,7 @@ export function LiveAuctionViewer({
           /* LIVE BROADCAST STAGE */
           <div
             className={`w-full flex-1 flex flex-col justify-center min-h-0 ${
-              isProjectorMode ? 'py-0 h-full overflow-y-auto md:overflow-hidden' : 'py-1 space-y-6'
+              isProjectorMode ? 'py-0 h-full overflow-y-auto xl:overflow-hidden' : 'py-1 space-y-5 sm:space-y-6'
             }`}
           >
             <ZPLBroadcastPlayerStage
