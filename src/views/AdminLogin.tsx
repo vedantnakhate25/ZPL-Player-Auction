@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Lock, User, ArrowRight, AlertCircle, CheckCircle2, ChevronLeft, Eye, EyeOff } from 'lucide-react';
+import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 
 interface AdminLoginProps {
   onSuccess: () => void;
@@ -52,8 +53,9 @@ export function AdminLogin({ onSuccess, onNavigateHome }: AdminLoginProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#060c16] flex flex-col justify-center items-center p-4 sm:p-6 text-white selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <div className="w-full max-w-md">
+    <div className="relative min-h-[100dvh] bg-[#060c16] flex flex-col justify-center items-center p-4 sm:p-6 text-white overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <AuctionLiveBackdrop intensity="ambient" />
+      <div className="relative z-10 w-full max-w-md">
         {/* OFFICIAL PORTAL HEADER */}
         <div className="text-center mb-8 space-y-3">
           <div className="inline-flex w-20 h-20 p-1.5 rounded-full bg-[#081220] border-2 border-[#f5d77f]/60 shadow-2xl shadow-[#040811]/90 mb-2 ring-2 ring-[#f5d77f]/25 overflow-hidden">

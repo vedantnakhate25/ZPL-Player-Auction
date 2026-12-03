@@ -314,76 +314,85 @@ export function LiveAuctionViewer({
 
   if (isConnecting && !auction) {
     return (
-      <div className="min-h-screen bg-[#060c16] flex flex-col items-center justify-center text-white p-6 text-center">
-        <div className="w-11 h-11 border-4 border-[#f5d77f] border-t-transparent rounded-full animate-spin mb-4" />
-        <h3 className="text-xl font-black text-white tracking-wide">
-          Connecting to Live Auction...
-        </h3>
-        <p className="text-[#a1b3cb] text-xs sm:text-sm mt-1 max-w-sm mx-auto">
-          Synchronizing real-time bids, team purses, and player stage.
-        </p>
-        {connectionSlow && (
-          <div className="mt-5 flex items-center justify-center gap-2.5">
-            <button
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] text-[#060c16] text-xs font-black cursor-pointer"
-            >
-              Refresh Stream
-            </button>
-            {onNavigateHome && (
+      <div className="relative min-h-[100dvh] bg-[#060c16] flex flex-col items-center justify-center text-white p-6 text-center overflow-hidden">
+        <AuctionLiveBackdrop intensity="ambient" />
+        <div className="relative z-10 flex flex-col items-center">
+          <div className="w-11 h-11 border-4 border-[#f5d77f] border-t-transparent rounded-full animate-spin mb-4" />
+          <h3 className="text-xl font-black text-white tracking-wide">
+            Connecting to Live Auction...
+          </h3>
+          <p className="text-[#a1b3cb] text-xs sm:text-sm mt-1 max-w-sm mx-auto">
+            Synchronizing real-time bids, team purses, and player stage.
+          </p>
+          {connectionSlow && (
+            <div className="mt-5 flex items-center justify-center gap-2.5">
               <button
-                onClick={onNavigateHome}
-                className="px-4 py-2 rounded-xl bg-[#0a1526] border border-[#162b4a] text-[#c5d3e8] text-xs font-bold hover:text-white cursor-pointer"
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] text-[#060c16] text-xs font-black cursor-pointer"
               >
-                Back to Auctions
+                Refresh Stream
               </button>
-            )}
-          </div>
-        )}
+              {onNavigateHome && (
+                <button
+                  onClick={onNavigateHome}
+                  className="px-4 py-2 rounded-xl bg-[#0a1526] border border-[#162b4a] text-[#c5d3e8] text-xs font-bold hover:text-white cursor-pointer"
+                >
+                  Back to Auctions
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     );
   }
 
   if (!auction && isNotFoundConfirmed) {
     return (
-      <div className="min-h-screen bg-[#060c16] flex flex-col items-center justify-center text-white p-6 text-center">
-        <AlertTriangle className="w-14 h-14 text-[#f5d77f] mb-4" />
-        <h2 className="text-2xl font-bold mb-2">Auction Not Found</h2>
-        <p className="text-[#a1b3cb] max-w-md mb-6 text-sm">
-          The requested auction does not exist or may have been removed.
-        </p>
-        {onNavigateHome && (
-          <button
-            onClick={onNavigateHome}
-            className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] text-[#060c16] font-black text-sm cursor-pointer"
-          >
-            Go to Auction Home
-          </button>
-        )}
+      <div className="relative min-h-[100dvh] bg-[#060c16] flex flex-col items-center justify-center text-white p-6 text-center overflow-hidden">
+        <AuctionLiveBackdrop intensity="ambient" />
+        <div className="relative z-10 flex flex-col items-center">
+          <AlertTriangle className="w-14 h-14 text-[#f5d77f] mb-4" />
+          <h2 className="text-2xl font-bold mb-2">Auction Not Found</h2>
+          <p className="text-[#a1b3cb] max-w-md mb-6 text-sm">
+            The requested auction does not exist or may have been removed.
+          </p>
+          {onNavigateHome && (
+            <button
+              onClick={onNavigateHome}
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] text-[#060c16] font-black text-sm cursor-pointer"
+            >
+              Go to Auction Home
+            </button>
+          )}
+        </div>
       </div>
     );
   }
 
   if (!auction) {
     return (
-      <div className="min-h-screen bg-[#060c16] flex flex-col items-center justify-center text-white p-6 text-center">
-        <div className="w-11 h-11 border-4 border-[#f5d77f] border-t-transparent rounded-full animate-spin mb-4" />
-        <h3 className="text-xl font-black text-white">Reconnecting to Auction...</h3>
-        <div className="mt-5 flex items-center justify-center gap-2.5">
-          <button
-            onClick={() => window.location.reload()}
-            className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] text-[#060c16] font-black text-xs cursor-pointer"
-          >
-            Retry Connection
-          </button>
-          {onNavigateHome && (
+      <div className="relative min-h-[100dvh] bg-[#060c16] flex flex-col items-center justify-center text-white p-6 text-center overflow-hidden">
+        <AuctionLiveBackdrop intensity="ambient" />
+        <div className="relative z-10 flex flex-col items-center">
+          <div className="w-11 h-11 border-4 border-[#f5d77f] border-t-transparent rounded-full animate-spin mb-4" />
+          <h3 className="text-xl font-black text-white">Reconnecting to Auction...</h3>
+          <div className="mt-5 flex items-center justify-center gap-2.5">
             <button
-              onClick={onNavigateHome}
-              className="px-4 py-2 rounded-xl bg-[#0a1526] border border-[#162b4a] text-[#c5d3e8] text-xs font-bold hover:text-white cursor-pointer"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] text-[#060c16] font-black text-xs cursor-pointer"
             >
-              Back to Home
+              Retry Connection
             </button>
-          )}
+            {onNavigateHome && (
+              <button
+                onClick={onNavigateHome}
+                className="px-4 py-2 rounded-xl bg-[#0a1526] border border-[#162b4a] text-[#c5d3e8] text-xs font-bold hover:text-white cursor-pointer"
+              >
+                Back to Home
+              </button>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -633,7 +642,7 @@ export function LiveAuctionViewer({
             className={`w-full text-center ${
               isProjectorMode
                 ? 'h-full flex-1 min-h-0 flex flex-col justify-between overflow-y-auto'
-                : 'max-w-5xl mx-auto py-6 sm:py-8 px-4 sm:px-6 rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 shadow-xl space-y-5'
+                : 'max-w-5xl mx-auto py-6 sm:py-8 px-4 sm:px-6 rounded-3xl bg-[#0a1526]/86 backdrop-blur-[2px] border border-[#f5d77f]/30 shadow-xl space-y-5'
             }`}
           >
             <div className="shrink-0 space-y-2.5">
@@ -677,7 +686,7 @@ export function LiveAuctionViewer({
               {projectorPreView === 'slideshow' ? (
                 <PreAuctionSlideshow auction={auction} teams={teams} isProjectorMode={true} />
               ) : (
-                <div className="w-full h-full flex-1 min-h-0 rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-5 overflow-y-auto">
+                <div className="w-full h-full flex-1 min-h-0 rounded-3xl bg-[#0a1526]/86 backdrop-blur-[2px] border border-[#f5d77f]/30 p-4 sm:p-5 overflow-y-auto">
                   <TeamPurseBoard teams={teams} players={players} isProjectorMode={true} />
                 </div>
               )}
@@ -685,7 +694,7 @@ export function LiveAuctionViewer({
           ) : (
             <div className="w-full space-y-5 sm:space-y-6">
               <PreAuctionSlideshow auction={auction} teams={teams} isProjectorMode={false} />
-              <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-6 shadow-xl">
+              <div className="rounded-3xl bg-[#0a1526]/86 backdrop-blur-[2px] border border-[#f5d77f]/30 p-4 sm:p-6 shadow-xl">
                 <TeamPurseBoard teams={teams} players={players} isProjectorMode={false} />
               </div>
             </div>
@@ -693,7 +702,7 @@ export function LiveAuctionViewer({
         ) : !auctionState?.currentPlayerId ? (
           isProjectorMode ? (
             <div className="w-full h-full flex-1 min-h-0 flex flex-col justify-between gap-3 overflow-y-auto xl:overflow-hidden">
-              <div className="shrink-0 py-2 px-4 rounded-xl bg-[#0a1526] border border-[#f5d77f]/35 flex items-center justify-center gap-2 text-xs text-[#f5d77f] font-bold max-w-lg mx-auto text-center">
+              <div className="shrink-0 py-2 px-4 rounded-xl bg-[#0a1526]/88 backdrop-blur-[2px] border border-[#f5d77f]/40 flex items-center justify-center gap-2 text-xs text-[#f5d77f] font-bold max-w-lg mx-auto text-center">
                 <Radio className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {auctionState?.slotReleaseStatus === 'awaiting_slot'
@@ -701,13 +710,13 @@ export function LiveAuctionViewer({
                     : 'Waiting for Next Player'}
                 </span>
               </div>
-              <div className="w-full flex-1 min-h-0 rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-5 overflow-y-auto">
+              <div className="w-full flex-1 min-h-0 rounded-3xl bg-[#0a1526]/86 backdrop-blur-[2px] border border-[#f5d77f]/30 p-4 sm:p-5 overflow-y-auto">
                 <TeamPurseBoard teams={teams} players={players} isProjectorMode={true} />
               </div>
             </div>
           ) : (
             <div className="w-full space-y-5 sm:space-y-6">
-              <div className="w-full max-w-2xl mx-auto text-center py-6 sm:py-8 px-4 sm:px-6 rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 shadow-xl space-y-2.5">
+              <div className="w-full max-w-2xl mx-auto text-center py-6 sm:py-8 px-4 sm:px-6 rounded-3xl bg-[#0a1526]/86 backdrop-blur-[2px] border border-[#f5d77f]/30 shadow-xl space-y-2.5">
                 <Radio className="w-9 h-9 sm:w-10 sm:h-10 text-[#f5d77f] mx-auto" />
                 <h2 className="text-xl sm:text-2xl font-black text-white">
                   {auctionState?.slotReleaseStatus === 'awaiting_slot'
@@ -720,7 +729,7 @@ export function LiveAuctionViewer({
                     : 'The auction is live. The next player will appear on stage momentarily.'}
                 </p>
               </div>
-              <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-6 shadow-xl">
+              <div className="rounded-3xl bg-[#0a1526]/86 backdrop-blur-[2px] border border-[#f5d77f]/30 p-4 sm:p-6 shadow-xl">
                 <TeamPurseBoard teams={teams} players={players} isProjectorMode={false} />
               </div>
             </div>
@@ -740,7 +749,7 @@ export function LiveAuctionViewer({
               isProjectorMode={isProjectorMode}
             />
             {!isProjectorMode && (
-              <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-6 shadow-xl">
+              <div className="rounded-3xl bg-[#0a1526]/86 backdrop-blur-[2px] border border-[#f5d77f]/30 p-4 sm:p-6 shadow-xl">
                 <TeamPurseBoard
                   teams={teams}
                   players={players}

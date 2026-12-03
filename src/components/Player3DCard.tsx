@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PlayerRole } from '../types/auction';
 import { Shield, Target, Zap, Award, Sparkles, Users } from 'lucide-react';
+import { PlayerAuraBackdrop } from './PlayerAuraBackdrop';
 
 interface Player3DCardProps {
   name: string;
@@ -64,12 +65,17 @@ export function Player3DCard({
     >
       {/* 3D Dynamic Card Container (Dark Blue & Light Gold Theme) */}
       <div
-        className={`relative w-full rounded-3xl bg-gradient-to-b from-[#0b172a] via-[#060c16] to-[#0a1526] backdrop-blur-xl transition-transform duration-500 preserve-3d animate-float-card ${
+        className={`relative overflow-hidden w-full rounded-3xl bg-gradient-to-b from-[#0b172a] via-[#060c16] to-[#0a1526] backdrop-blur-xl transition-transform duration-500 preserve-3d animate-float-card ${
           isProjectorMode ? 'p-3 sm:p-4 md:p-5' : 'p-5 sm:p-7 md:p-8'
         } ${getCardStatusBorder()}`}
       >
+        <PlayerAuraBackdrop
+          variant={status === 'sold' ? 'sold' : status === 'unsold' ? 'unsold' : 'bidding'}
+          role={role}
+          focalPosition="top"
+        />
         {/* Top Crisp Glowing Highlight */}
-        <div className="absolute top-0 left-1/4 right-1/4 h-[2px] bg-gradient-to-r from-transparent via-[#f5d77f] to-transparent opacity-90 drop-shadow-[0_0_8px_rgba(245,215,127,0.8)]" />
+        <div className="absolute z-10 top-0 left-1/4 right-1/4 h-[2px] bg-gradient-to-r from-transparent via-[#f5d77f] to-transparent opacity-90 drop-shadow-[0_0_8px_rgba(245,215,127,0.8)]" />
 
         {/* Round Badge (Regular vs Unsold Round) */}
         {round === 'unsold' && (

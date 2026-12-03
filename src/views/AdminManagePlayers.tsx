@@ -28,6 +28,8 @@ import {
   AlertCircle,
   ChevronLeft
 } from 'lucide-react';
+import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
+import { PlayerAuraBackdrop } from '../components/PlayerAuraBackdrop';
 
 interface AdminManagePlayersProps {
   auctionId: string;
@@ -380,8 +382,9 @@ export function AdminManagePlayers({
   });
 
   return (
-    <div className="min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <AuctionLiveBackdrop intensity="ambient" />
+      <div className="relative z-10 max-w-7xl mx-auto space-y-6">
         {/* HEADER */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-[#13243f]">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -478,26 +481,45 @@ export function AdminManagePlayers({
             {filteredPlayers.map((p) => (
               <div
                 key={p.id}
-                className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/20 p-4 shadow-xl hover:border-[#f5d77f]/50 transition-all flex flex-col justify-between space-y-3 relative overflow-hidden"
+                className="rounded-3xl bg-[#0a1526]/88 backdrop-blur-[2px] border border-[#f5d77f]/25 p-4 shadow-xl hover:border-[#f5d77f]/55 transition-all flex flex-col justify-between space-y-3 relative overflow-hidden"
               >
+                <PlayerAuraBackdrop
+                  variant={p.status === 'sold' ? 'sold' : p.status === 'unsold' ? 'unsold' : 'bidding'}
+                  role={p.role}
+                  compact
+                  focalPosition="top"
+                />
                 {/* Photo & Role */}
-                <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#060c16] border border-[#13243f]">
+                <div className="relative z-10 w-full aspect-square rounded-2xl overflow-hidden bg-[#060c16] border border-[#f5d77f]/30">
+                  <div
+                    aria-hidden="true"
+                    className="animate-player-spotlight pointer-events-none absolute inset-0"
+                    style={{
+                      background:
+                        p.status === 'sold'
+                          ? 'radial-gradient(circle at 50% 42%, rgba(52,211,153,0.34) 0%, rgba(10,21,38,0.9) 75%)'
+                          : p.status === 'unsold'
+                          ? 'radial-gradient(circle at 50% 42%, rgba(244,63,94,0.30) 0%, rgba(10,21,38,0.9) 75%)'
+                          : 'radial-gradient(circle at 50% 42%, rgba(245,215,127,0.30) 0%, rgba(18,38,68,0.9) 65%, #060c16 100%)'
+                    }}
+                  />
                   <img
                     src={p.photoUrl}
                     alt={p.name}
-                    className="w-full h-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                    className="relative z-10 w-full h-full object-cover object-top"
                   />
                   
                   {/* Slot Tag on top left */}
-                  <div className="absolute top-2 left-2 max-w-[60%] truncate px-2.5 py-0.5 rounded-lg bg-[#f5d77f] text-[#060c16] text-[10px] font-black uppercase tracking-wider shadow-sm">
+                  <div className="absolute z-20 top-2 left-2 max-w-[60%] truncate px-2.5 py-0.5 rounded-lg bg-[#f5d77f] text-[#060c16] text-[10px] font-black uppercase tracking-wider shadow-sm">
                     {p.slotName || `Slot ${p.slotNumber || 1}`}
                   </div>
 
-                  <div className="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-black/90 backdrop-blur-md text-[11px] font-black tracking-wide text-amber-300 border border-zinc-700">
+                  <div className="absolute z-20 top-2 right-2 px-2.5 py-1 rounded-xl bg-black/90 backdrop-blur-md text-[11px] font-black tracking-wide text-amber-300 border border-zinc-700">
                     {p.role}
                   </div>
 
-                  <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-xl bg-black/90 backdrop-blur-md text-[11px] font-black uppercase tracking-wider">
+                  <div className="absolute z-20 bottom-2 left-2 px-2.5 py-1 rounded-xl bg-black/90 backdrop-blur-md text-[11px] font-black uppercase tracking-wider">
                     <span
                       className={
                         p.status === 'sold'
@@ -513,7 +535,7 @@ export function AdminManagePlayers({
                 </div>
 
                 {/* Details */}
-                <div className="space-y-1">
+                <div className="relative z-10 space-y-1">
                   <div className="flex items-center justify-between">
                     <h3 className="font-black text-white text-base truncate">
                       {p.name}
@@ -540,7 +562,7 @@ export function AdminManagePlayers({
                 </div>
 
                 {/* Actions */}
-                <div className="pt-2 border-t border-zinc-800 flex items-center justify-end gap-2">
+                <div className="relative z-10 pt-2 border-t border-zinc-800 flex items-center justify-end gap-2">
                   <button
                     onClick={() => handleOpenEdit(p)}
                     className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white transition-colors cursor-pointer"

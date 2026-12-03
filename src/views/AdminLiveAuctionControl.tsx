@@ -1362,7 +1362,7 @@ export function AdminLiveAuctionControl({
 
               {/* CURRENT PLAYER ROW */}
               {currentPlayer && (
-                <div className="relative overflow-hidden flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-[#060c16] border border-[#f5d77f]/35">
+                <div className="relative overflow-hidden flex flex-col sm:flex-row items-center gap-4 p-4 rounded-2xl bg-[#060c16]/90 border border-[#f5d77f]/40">
                   <PlayerAuraBackdrop
                     variant={
                       auctionState.playerStatus === 'sold'
@@ -1373,6 +1373,7 @@ export function AdminLiveAuctionControl({
                     }
                     role={currentPlayer.role}
                     compact
+                    focalPosition="auto"
                   />
                   <div className="relative z-10 shrink-0">
                     <div
@@ -1443,11 +1444,20 @@ export function AdminLiveAuctionControl({
 
               {/* LIVE HIGHEST BIDDER BANNER */}
               <div
-                className={`p-4 sm:p-5 rounded-2xl bg-[#060c16] border-2 transition-colors ${
+                className={`relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-[#060c16]/90 border-2 transition-colors ${
                   activeHoldingTeam ? 'border-[#f5d77f]' : 'border-[#162b4a]'
                 }`}
               >
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0">
+                  <div
+                    className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.14) 50%, transparent 100%)'
+                    }}
+                  />
+                </div>
+                <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5 w-full sm:w-auto min-w-0">
                     {activeHoldingTeam ? (
                       <>
@@ -1924,14 +1934,30 @@ export function AdminLiveAuctionControl({
                 {activeSlotUpcomingPlayers.slice(0, 6).map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-[#162b4a] text-xs"
+                    className="relative overflow-hidden flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-[#162b4a] text-xs"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
+                      <div
+                        className="animate-player-spotlight absolute -inset-3 opacity-60"
+                        style={{
+                          background:
+                            'radial-gradient(ellipse 60% 80% at 15% 50%, rgba(245,215,127,0.18) 0%, transparent 78%)'
+                        }}
+                      />
+                      <div
+                        className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.12) 50%, transparent 100%)'
+                        }}
+                      />
+                    </div>
+                    <div className="relative z-10 flex items-center gap-2.5 min-w-0">
                       <img
                         src={p.photoUrl}
                         alt={p.name}
                         referrerPolicy="no-referrer"
-                        className="w-7 h-7 rounded-lg object-cover object-top border border-[#224270] shrink-0"
+                        className="w-7 h-7 rounded-lg object-cover object-top border border-[#f5d77f]/40 shrink-0"
                       />
                       <div className="min-w-0">
                         <span className="font-bold text-white truncate block">{p.name}</span>
@@ -1940,7 +1966,7 @@ export function AdminLiveAuctionControl({
                         </span>
                       </div>
                     </div>
-                    <span className="text-[#f5d77f] font-bold shrink-0 tabular-nums">
+                    <span className="relative z-10 text-[#f5d77f] font-bold shrink-0 tabular-nums">
                       ₹ {p.basePoints}
                     </span>
                   </div>
@@ -1969,21 +1995,37 @@ export function AdminLiveAuctionControl({
                 {unsoldPlayers.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-rose-500/25 text-xs"
+                    className="relative overflow-hidden flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-rose-500/30 text-xs"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
+                      <div
+                        className="animate-player-spotlight absolute -inset-3 opacity-60"
+                        style={{
+                          background:
+                            'radial-gradient(ellipse 60% 80% at 15% 50%, rgba(244,63,94,0.22) 0%, transparent 78%)'
+                        }}
+                      />
+                      <div
+                        className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(244,63,94,0.14) 50%, transparent 100%)'
+                        }}
+                      />
+                    </div>
+                    <div className="relative z-10 flex items-center gap-2.5 min-w-0">
                       <img
                         src={p.photoUrl}
                         alt={p.name}
                         referrerPolicy="no-referrer"
-                        className="w-7 h-7 rounded-lg object-cover object-top border border-rose-500/40 shrink-0"
+                        className="w-7 h-7 rounded-lg object-cover object-top border border-rose-500/50 shrink-0"
                       />
                       <div className="min-w-0">
                         <span className="font-bold text-white truncate block">{p.name}</span>
                         <span className="text-[10px] text-[#a1b3cb]">{p.role}</span>
                       </div>
                     </div>
-                    <span className="text-rose-400 font-black shrink-0 tabular-nums">
+                    <span className="relative z-10 text-rose-400 font-black shrink-0 tabular-nums">
                       ₹ {p.basePoints}
                     </span>
                   </div>

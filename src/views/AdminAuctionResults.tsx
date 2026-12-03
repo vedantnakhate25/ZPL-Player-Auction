@@ -9,6 +9,7 @@ import {
 } from '../lib/firebase';
 import type { Auction, Team, Player } from '../types/auction';
 import { SocialFollowStrip } from '../components/SocialFollowStrip';
+import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 import { exportAuctionResultsToExcel } from '../lib/exportAuctionExcel';
 import {
   Shield,
@@ -96,8 +97,9 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <AuctionLiveBackdrop intensity="ambient" />
+      <div className="relative z-10 max-w-7xl mx-auto space-y-6 sm:space-y-8">
         {/* HEADER */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-[#f5d77f]/20">
           <div className="flex items-center gap-3 min-w-0">
@@ -243,13 +245,30 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
                       {teamPlayers.map((tp) => (
                         <div
                           key={tp.id}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-[#060c16] border border-[#f5d77f]/20 text-xs"
+                          className="relative overflow-hidden flex items-center justify-between p-2.5 rounded-xl bg-[#060c16] border border-[#f5d77f]/25 text-xs"
                         >
-                          <div className="flex items-center gap-3 min-w-0">
+                          <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
+                            <div
+                              className="animate-player-spotlight absolute -inset-3 opacity-65"
+                              style={{
+                                background:
+                                  'radial-gradient(ellipse 65% 85% at 14% 50%, rgba(52,211,153,0.20) 0%, rgba(245,215,127,0.14) 50%, transparent 80%)'
+                              }}
+                            />
+                            <div
+                              className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
+                              style={{
+                                background:
+                                  'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.14) 50%, transparent 100%)'
+                              }}
+                            />
+                          </div>
+                          <div className="relative z-10 flex items-center gap-3 min-w-0">
                             <img
                               src={tp.photoUrl}
                               alt={tp.name}
-                              className="w-9 h-9 rounded-lg object-cover object-top border border-[#f5d77f]/30 shrink-0"
+                              referrerPolicy="no-referrer"
+                              className="w-9 h-9 rounded-lg object-cover object-top border border-[#f5d77f]/40 shrink-0"
                             />
                             <div className="min-w-0">
                               <p className="font-black text-white truncate">
@@ -261,7 +280,7 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
                             </div>
                           </div>
 
-                          <div className="text-right shrink-0">
+                          <div className="relative z-10 text-right shrink-0">
                             <span className="font-black text-emerald-400">
                               {tp.soldPoints} PTS
                             </span>
@@ -296,14 +315,31 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
               {unsoldPlayers.map((up) => (
                 <div
                   key={up.id}
-                  className="flex items-center gap-3 p-3 rounded-xl bg-[#060c16] border border-rose-500/30 text-xs"
+                  className="relative overflow-hidden flex items-center gap-3 p-3 rounded-xl bg-[#060c16] border border-rose-500/35 text-xs"
                 >
+                  <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
+                    <div
+                      className="animate-player-spotlight absolute -inset-3 opacity-65"
+                      style={{
+                        background:
+                          'radial-gradient(ellipse 65% 85% at 18% 50%, rgba(244,63,94,0.24) 0%, transparent 78%)'
+                      }}
+                    />
+                    <div
+                      className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, transparent 0%, rgba(244,63,94,0.15) 50%, transparent 100%)'
+                      }}
+                    />
+                  </div>
                   <img
                     src={up.photoUrl}
                     alt={up.name}
-                    className="w-10 h-10 rounded-lg object-cover object-top border border-rose-500/50 shrink-0"
+                    referrerPolicy="no-referrer"
+                    className="relative z-10 w-10 h-10 rounded-lg object-cover object-top border border-rose-500/50 shrink-0"
                   />
-                  <div className="min-w-0">
+                  <div className="relative z-10 min-w-0">
                     <span className="font-bold text-white truncate block">
                       {up.name}
                     </span>

@@ -17,6 +17,7 @@ import {
 import type { Auction, Team } from '../types/auction';
 import { createSampleAuction } from '../lib/sampleData';
 import { AdminPreAuctionPhotoManager } from '../components/AdminPreAuctionPhotoManager';
+import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 import { useLiveViewers, formatViewerCount } from '../lib/useLiveViewers';
 import {
   Plus,
@@ -227,8 +228,9 @@ export function AdminDashboard({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <AuctionLiveBackdrop intensity="ambient" />
+      <div className="relative z-10 max-w-7xl mx-auto space-y-6 sm:space-y-8">
         {/* FEEDBACK BANNER */}
         {feedback && (
           <div

@@ -194,24 +194,39 @@ function ZPLBroadcastPlayerStageComponent({
 
   return (
     <div
-      className={`relative w-full max-w-7xl mx-auto rounded-2xl sm:rounded-3xl bg-[#060c16]/90 border border-[#f5d77f]/35 shadow-2xl overflow-hidden flex flex-col justify-between selection:bg-[#f5d77f] selection:text-[#060c16] ${
+      className={`relative w-full max-w-7xl mx-auto rounded-2xl sm:rounded-3xl bg-[#060c16]/82 backdrop-blur-[2px] border border-[#f5d77f]/40 shadow-2xl overflow-hidden flex flex-col justify-between selection:bg-[#f5d77f] selection:text-[#060c16] ${
         isProjectorMode ? 'h-full flex-1 min-h-0' : ''
       }`}
     >
-      {/* Continuous Live Stage Ambient Glow */}
+      {/* Continuous Live Stage Ambient Glow & Stadium Beams */}
       <div aria-hidden="true" className="absolute inset-0 pointer-events-none select-none overflow-hidden z-0">
         <div
-          className="animate-arena-drift-a absolute -top-24 left-1/4 w-[480px] h-[340px] rounded-full"
+          className="animate-arena-drift-a absolute -top-24 left-[15%] w-[520px] h-[380px] rounded-full"
           style={{
             background:
-              'radial-gradient(circle, rgba(245,215,127,0.12) 0%, rgba(25,49,85,0.16) 45%, rgba(6,12,22,0) 75%)'
+              'radial-gradient(circle, rgba(245,215,127,0.20) 0%, rgba(25,49,85,0.24) 45%, rgba(6,12,22,0) 75%)'
           }}
         />
         <div
-          className="animate-arena-drift-b absolute -bottom-28 right-1/4 w-[460px] h-[320px] rounded-full"
+          className="animate-arena-drift-b absolute -bottom-28 right-[15%] w-[500px] h-[360px] rounded-full"
           style={{
             background:
-              'radial-gradient(circle, rgba(34,66,112,0.22) 0%, rgba(245,215,127,0.08) 45%, rgba(6,12,22,0) 75%)'
+              'radial-gradient(circle, rgba(37,99,235,0.26) 0%, rgba(245,215,127,0.14) 45%, rgba(6,12,22,0) 75%)'
+          }}
+        />
+        <div
+          className="animate-stadium-beam-center absolute -top-10 left-1/2 w-[55%] max-w-[540px] h-full"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(255,244,194,0.14) 0%, rgba(245,215,127,0.06) 45%, rgba(6,12,22,0) 85%)',
+            clipPath: 'polygon(38% 0%, 62% 0%, 100% 100%, 0% 100%)'
+          }}
+        />
+        <div
+          className="animate-player-wave absolute -bottom-10 -inset-x-[25%] h-24 opacity-60"
+          style={{
+            background:
+              'radial-gradient(ellipse 55% 70% at 50% 100%, rgba(245,215,127,0.18) 0%, rgba(6,12,22,0) 74%)'
           }}
         />
       </div>
@@ -297,7 +312,7 @@ function ZPLBroadcastPlayerStageComponent({
           {/* TOP CARD: ACTIVE PLAYER PROFILE */}
           <div className={`w-full ${isProjectorMode ? 'flex-[1.5] min-h-0 flex flex-col' : ''}`}>
           <div
-            className={`relative w-full rounded-2xl bg-gradient-to-b from-[#0b172a] via-[#081220] to-[#060d18] border border-[#f5d77f]/35 shadow-xl overflow-hidden ${
+            className={`relative w-full rounded-2xl bg-gradient-to-b from-[#0b172a]/92 via-[#081220]/90 to-[#060d18]/92 border border-[#f5d77f]/40 shadow-xl overflow-hidden ${
               isProjectorMode ? 'h-full flex flex-col' : ''
             }`}
           >
@@ -305,6 +320,7 @@ function ZPLBroadcastPlayerStageComponent({
             <PlayerAuraBackdrop
               variant={isSold ? 'sold' : isUnsold ? 'unsold' : 'bidding'}
               role={playerRole}
+              focalPosition="auto"
             />
 
             {/* Card Header Bar */}
@@ -398,10 +414,21 @@ function ZPLBroadcastPlayerStageComponent({
                         className="animate-player-spotlight pointer-events-none absolute inset-0"
                         style={{
                           background: isSold
-                            ? 'radial-gradient(circle at 50% 42%, rgba(52,211,153,0.32) 0%, rgba(10,21,38,0.92) 75%)'
+                            ? 'radial-gradient(circle at 50% 42%, rgba(52,211,153,0.40) 0%, rgba(10,21,38,0.92) 75%)'
                             : isUnsold
-                            ? 'radial-gradient(circle at 50% 42%, rgba(244,63,94,0.28) 0%, rgba(10,21,38,0.92) 75%)'
-                            : 'radial-gradient(circle at 50% 42%, rgba(245,215,127,0.28) 0%, rgba(18,38,68,0.9) 62%, #060c16 100%)'
+                            ? 'radial-gradient(circle at 50% 42%, rgba(244,63,94,0.36) 0%, rgba(10,21,38,0.92) 75%)'
+                            : 'radial-gradient(circle at 50% 42%, rgba(245,215,127,0.36) 0%, rgba(22,48,88,0.9) 62%, #060c16 100%)'
+                        }}
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="animate-player-halo-spin-slow pointer-events-none absolute -inset-12 opacity-45"
+                        style={{
+                          background: isSold
+                            ? 'repeating-conic-gradient(from 0deg, rgba(52,211,153,0.28) 0deg 10deg, transparent 10deg 30deg)'
+                            : isUnsold
+                            ? 'repeating-conic-gradient(from 0deg, rgba(244,63,94,0.26) 0deg 10deg, transparent 10deg 30deg)'
+                            : 'repeating-conic-gradient(from 0deg, rgba(245,215,127,0.26) 0deg 10deg, transparent 10deg 30deg)'
                         }}
                       />
                       {playerPhoto && !photoError ? (
@@ -562,14 +589,33 @@ function ZPLBroadcastPlayerStageComponent({
         {/* BOTTOM CARD: CURRENT HIGHEST BIDDER / WINNING TEAM */}
         <div className={`w-full ${isProjectorMode ? 'flex-[0.95] min-h-0 flex flex-col' : ''}`}>
           <div
-            className={`relative w-full rounded-2xl bg-gradient-to-b from-[#0b172a] via-[#081220] to-[#060d18] border border-[#f5d77f]/35 shadow-xl overflow-hidden ${
+            className={`relative w-full rounded-2xl bg-gradient-to-b from-[#0b172a]/92 via-[#081220]/90 to-[#060d18]/92 border border-[#f5d77f]/40 shadow-xl overflow-hidden ${
               isProjectorMode ? 'h-full flex flex-col' : 'flex flex-col'
             }`}
           >
+            {/* Subtle Continuous Live Sheen & Spotlight on Highest Bidder Card */}
+            <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0">
+              <div
+                className="animate-player-spotlight absolute -inset-12 opacity-60"
+                style={{
+                  background: isSold
+                    ? 'radial-gradient(ellipse 65% 75% at 22% 55%, rgba(52,211,153,0.22) 0%, rgba(245,215,127,0.12) 48%, transparent 76%)'
+                    : 'radial-gradient(ellipse 65% 75% at 22% 55%, rgba(245,215,127,0.20) 0%, rgba(34,66,112,0.22) 48%, transparent 76%)'
+                }}
+              />
+              <div
+                className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
+                style={{
+                  background:
+                    'linear-gradient(90deg, transparent 0%, rgba(255,244,194,0.14) 50%, transparent 100%)'
+                }}
+              />
+            </div>
+
             <div
-              className={`px-3.5 sm:px-4 ${
+              className={`relative z-10 px-3.5 sm:px-4 ${
                 isProjectorMode ? 'py-1.5' : 'py-2'
-              } bg-[#0c1a30] border-b border-[#f5d77f]/20 flex items-center justify-between shrink-0`}
+              } bg-[#0c1a30]/90 border-b border-[#f5d77f]/20 flex items-center justify-between shrink-0`}
             >
               <span className="text-[11px] sm:text-xs font-black tracking-[0.14em] uppercase text-[#f5d77f] inline-flex items-center gap-2">
                 <Shield className="w-3.5 h-3.5 text-[#f5d77f]" />
@@ -600,7 +646,7 @@ function ZPLBroadcastPlayerStageComponent({
 
             {holdingTeam ? (
               <div
-                className={`p-3.5 sm:p-4 flex-1 ${
+                className={`relative z-10 p-3.5 sm:p-4 flex-1 ${
                   isProjectorMode
                     ? 'py-2.5 gap-3.5 min-h-0 flex-col md:flex-row md:items-center justify-center'
                     : 'gap-3 md:gap-4 flex-col md:flex-row md:items-center'
@@ -609,13 +655,21 @@ function ZPLBroadcastPlayerStageComponent({
                 {/* Team Identity Row below md; Standalone Logo on md+ */}
                 <div className="flex items-center gap-3 md:block shrink-0">
                   <div
-                    className={`${
+                    className={`relative overflow-hidden ${
                       isProjectorMode
                         ? 'w-14 h-14 md:w-20 md:h-20'
                         : 'w-14 h-14 md:w-22 md:h-22'
-                    } rounded-xl sm:rounded-2xl p-[2px] bg-gradient-to-br from-[#f5d77f] via-[#c59f33] to-[#8c6e18] shadow-md shrink-0`}
+                    } rounded-xl sm:rounded-2xl p-[2px] shadow-md shrink-0`}
                   >
-                    <div className="w-full h-full rounded-[10px] sm:rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
+                    <div
+                      aria-hidden="true"
+                      className="animate-player-halo-spin absolute -inset-6 pointer-events-none select-none"
+                      style={{
+                        background:
+                          'conic-gradient(from 0deg, #f5d77f, #193155, #fff4c2, #c59f33, #193155, #f5d77f)'
+                      }}
+                    />
+                    <div className="relative z-10 w-full h-full rounded-[10px] sm:rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
                       {holdingTeamLogo && !teamLogoError ? (
                         <img
                           src={holdingTeamLogo}
@@ -748,6 +802,7 @@ function ZPLBroadcastPlayerStageComponent({
                     variant="lastSold"
                     role={lastSoldPlayer.role}
                     compact
+                    focalPosition="center"
                   />
                   {/* Top Row: Winning Team Logo (left) + SOLD TO / Team Name (right) */}
                   <div className="relative z-10 w-full flex items-start justify-between gap-2">
@@ -816,7 +871,15 @@ function ZPLBroadcastPlayerStageComponent({
                           className="animate-player-spotlight pointer-events-none absolute inset-0"
                           style={{
                             background:
-                              'radial-gradient(circle at 50% 42%, rgba(245,215,127,0.26) 0%, rgba(16,34,61,0.9) 65%, #060c16 100%)'
+                              'radial-gradient(circle at 50% 42%, rgba(245,215,127,0.34) 0%, rgba(16,34,61,0.9) 65%, #060c16 100%)'
+                          }}
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="animate-player-halo-spin-slow pointer-events-none absolute -inset-10 opacity-45"
+                          style={{
+                            background:
+                              'repeating-conic-gradient(from 0deg, rgba(245,215,127,0.24) 0deg 10deg, transparent 10deg 30deg)'
                           }}
                         />
                         {lastSoldPlayer.photoUrl && !lastSoldPhotoError ? (

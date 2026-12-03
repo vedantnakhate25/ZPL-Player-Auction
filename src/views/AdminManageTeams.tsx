@@ -25,6 +25,7 @@ import {
   AlertCircle,
   ChevronLeft
 } from 'lucide-react';
+import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 
 interface AdminManageTeamsProps {
   auctionId: string;
@@ -226,8 +227,9 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
   };
 
   return (
-    <div className="min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <AuctionLiveBackdrop intensity="ambient" />
+      <div className="relative z-10 max-w-7xl mx-auto space-y-6">
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-[#13243f]">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">

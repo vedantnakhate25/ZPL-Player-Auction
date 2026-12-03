@@ -112,89 +112,137 @@ body {
 /* Continuous Live Auction Background & Player Stage Animations (Compositor-Only: transform & opacity) */
 @keyframes arenaDriftA {
   0%, 100% {
-    transform: translate3d(-4%, -3%, 0) scale(1);
-    opacity: 0.42;
+    transform: translate3d(-6%, -4%, 0) scale(1);
+    opacity: 0.56;
   }
   50% {
-    transform: translate3d(6%, 4%, 0) scale(1.12);
-    opacity: 0.62;
+    transform: translate3d(8%, 6%, 0) scale(1.16);
+    opacity: 0.85;
   }
 }
 
 @keyframes arenaDriftB {
   0%, 100% {
-    transform: translate3d(5%, 3%, 0) scale(1.06);
-    opacity: 0.36;
+    transform: translate3d(7%, 5%, 0) scale(1.08);
+    opacity: 0.5;
   }
   50% {
-    transform: translate3d(-5%, -4%, 0) scale(0.96);
-    opacity: 0.56;
+    transform: translate3d(-7%, -6%, 0) scale(0.95);
+    opacity: 0.78;
+  }
+}
+
+@keyframes arenaDriftC {
+  0%, 100% {
+    transform: translate3d(-4%, 4%, 0) scale(0.96);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(5%, -5%, 0) scale(1.14);
+    opacity: 0.72;
   }
 }
 
 @keyframes stadiumBeamLeft {
   0%, 100% {
-    transform: rotate(-22deg) translate3d(-6%, 0, 0);
-    opacity: 0.24;
+    transform: rotate(-24deg) translate3d(-8%, 0, 0) scaleX(0.95);
+    opacity: 0.34;
   }
   50% {
-    transform: rotate(-8deg) translate3d(8%, 0, 0);
-    opacity: 0.42;
+    transform: rotate(-6deg) translate3d(10%, 0, 0) scaleX(1.08);
+    opacity: 0.62;
   }
 }
 
 @keyframes stadiumBeamRight {
   0%, 100% {
-    transform: rotate(22deg) translate3d(6%, 0, 0);
-    opacity: 0.22;
+    transform: rotate(24deg) translate3d(8%, 0, 0) scaleX(0.95);
+    opacity: 0.32;
   }
   50% {
-    transform: rotate(8deg) translate3d(-8%, 0, 0);
-    opacity: 0.4;
+    transform: rotate(6deg) translate3d(-10%, 0, 0) scaleX(1.08);
+    opacity: 0.58;
+  }
+}
+
+@keyframes stadiumBeamCenter {
+  0%, 100% {
+    transform: translate3d(-50%, 0, 0) scaleX(0.92);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(-50%, 0, 0) scaleX(1.16);
+    opacity: 0.52;
+  }
+}
+
+@keyframes arenaRibbonSweep {
+  0% {
+    transform: translate3d(-45%, -10%, 0) rotate(-12deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(12%, 4%, 0) rotate(-8deg);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-45%, -10%, 0) rotate(-12deg);
+    opacity: 0.25;
+  }
+}
+
+@keyframes gridPulse {
+  0%, 100% {
+    opacity: 0.08;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.15;
+    transform: translate3d(0, -10px, 0) scale(1.02);
   }
 }
 
 @keyframes emberRise {
   0% {
-    transform: translate3d(0, 18vh, 0) scale(0.6);
+    transform: translate3d(0, 14vh, 0) scale(0.55);
     opacity: 0;
   }
-  18% {
-    opacity: 0.85;
+  15% {
+    opacity: 0.95;
   }
-  80% {
-    opacity: 0.65;
+  75% {
+    opacity: 0.72;
   }
   100% {
-    transform: translate3d(18px, -110vh, 0) scale(1.15);
+    transform: translate3d(var(--ember-drift, 24px), -112vh, 0) scale(1.2);
     opacity: 0;
   }
 }
 
 @keyframes playerSpotlightBreath {
   0%, 100% {
-    transform: translate3d(0, 0, 0) scale(0.95);
-    opacity: 0.45;
+    transform: translate3d(0, 0, 0) scale(0.94);
+    opacity: 0.58;
   }
   50% {
-    transform: translate3d(0, -2%, 0) scale(1.1);
-    opacity: 0.78;
+    transform: translate3d(0, -3%, 0) scale(1.14);
+    opacity: 0.94;
   }
 }
 
 @keyframes playerSheenSweep {
   0% {
-    transform: translate3d(-135%, 0, 0) skewX(-22deg);
+    transform: translate3d(-145%, 0, 0) skewX(-22deg);
     opacity: 0;
   }
-  18% {
-    opacity: 0.55;
+  16% {
+    opacity: 0.68;
   }
-  55% {
-    opacity: 0.45;
+  54% {
+    opacity: 0.56;
   }
   100% {
-    transform: translate3d(235%, 0, 0) skewX(-22deg);
+    transform: translate3d(245%, 0, 0) skewX(-22deg);
     opacity: 0;
   }
 }
@@ -208,29 +256,49 @@ body {
   }
 }
 
+@keyframes playerHaloSpinReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes playerRingPulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.72;
+  }
+}
+
 @keyframes playerSparkRise {
   0% {
     transform: translate3d(0, 26px, 0) scale(0.5);
     opacity: 0;
   }
-  25% {
-    opacity: 0.9;
+  22% {
+    opacity: 0.95;
   }
-  80% {
-    opacity: 0.5;
+  78% {
+    opacity: 0.6;
   }
   100% {
-    transform: translate3d(8px, -96px, 0) scale(1.05);
+    transform: translate3d(10px, -110px, 0) scale(1.15);
     opacity: 0;
   }
 }
 
 @keyframes playerWaveSlide {
   0% {
-    transform: translate3d(-25%, 0, 0);
+    transform: translate3d(-26%, 0, 0);
   }
   100% {
-    transform: translate3d(25%, 0, 0);
+    transform: translate3d(26%, 0, 0);
   }
 }
 
@@ -257,59 +325,90 @@ body {
 }
 
 .animate-arena-drift-a {
-  animation: arenaDriftA 15s ease-in-out infinite;
+  animation: arenaDriftA 13s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .animate-arena-drift-b {
-  animation: arenaDriftB 19s ease-in-out infinite;
+  animation: arenaDriftB 17s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-arena-drift-c {
+  animation: arenaDriftC 15s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .animate-stadium-beam-left {
   transform-origin: top left;
-  animation: stadiumBeamLeft 13s ease-in-out infinite;
+  animation: stadiumBeamLeft 11s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .animate-stadium-beam-right {
   transform-origin: top right;
-  animation: stadiumBeamRight 16s ease-in-out infinite;
+  animation: stadiumBeamRight 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-stadium-beam-center {
+  transform-origin: top center;
+  animation: stadiumBeamCenter 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-arena-ribbon {
+  animation: arenaRibbonSweep 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-grid-pulse {
+  animation: gridPulse 10s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .animate-ember-rise {
-  animation: emberRise var(--ember-duration, 14s) linear var(--ember-delay, 0s) infinite;
+  animation: emberRise var(--ember-duration, 12s) linear var(--ember-delay, 0s) infinite;
   will-change: transform, opacity;
 }
 
 .animate-player-spotlight {
-  animation: playerSpotlightBreath 5.5s ease-in-out infinite;
+  animation: playerSpotlightBreath 4.5s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .animate-player-sheen {
-  animation: playerSheenSweep 6.5s ease-in-out infinite;
+  animation: playerSheenSweep 5.2s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .animate-player-halo-spin {
-  animation: playerHaloSpin 10s linear infinite;
+  animation: playerHaloSpin 8s linear infinite;
   will-change: transform;
 }
 
 .animate-player-halo-spin-slow {
-  animation: playerHaloSpin 22s linear infinite;
+  animation: playerHaloSpin 18s linear infinite;
   will-change: transform;
 }
 
+.animate-player-halo-spin-reverse {
+  animation: playerHaloSpinReverse 24s linear infinite;
+  will-change: transform;
+}
+
+.animate-player-ring-pulse {
+  animation: playerRingPulse 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 .animate-player-spark {
-  animation: playerSparkRise var(--spark-duration, 4.8s) ease-out var(--spark-delay, 0s) infinite;
+  animation: playerSparkRise var(--spark-duration, 4.4s) ease-out var(--spark-delay, 0s) infinite;
   will-change: transform, opacity;
 }
 
 .animate-player-wave {
-  animation: playerWaveSlide 11s ease-in-out alternate infinite;
+  animation: playerWaveSlide 9.5s ease-in-out alternate infinite;
   will-change: transform;
 }
 
@@ -320,13 +419,19 @@ body {
   .animate-pulse-unsold,
   .animate-arena-drift-a,
   .animate-arena-drift-b,
+  .animate-arena-drift-c,
   .animate-stadium-beam-left,
   .animate-stadium-beam-right,
+  .animate-stadium-beam-center,
+  .animate-arena-ribbon,
+  .animate-grid-pulse,
   .animate-ember-rise,
   .animate-player-spotlight,
   .animate-player-sheen,
   .animate-player-halo-spin,
   .animate-player-halo-spin-slow,
+  .animate-player-halo-spin-reverse,
+  .animate-player-ring-pulse,
   .animate-player-spark,
   .animate-player-wave {
     animation: none;

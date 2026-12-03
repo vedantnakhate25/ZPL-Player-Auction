@@ -56,7 +56,7 @@ export function PublicAuctionList({
 
   return (
     <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 flex flex-col justify-between overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <AuctionLiveBackdrop intensity="ambient" />
+      <AuctionLiveBackdrop intensity={auctions.some((a) => a.status === 'live') ? 'live' : 'ambient'} />
       <div className="relative z-10 max-w-6xl mx-auto w-full space-y-6 sm:space-y-8">
         <ZPLAuctionStageHero
           auctions={auctions}
@@ -101,9 +101,20 @@ export function PublicAuctionList({
                   key={auc.id}
                   type="button"
                   onClick={() => onSelectAuction(auc.id)}
-                  className="group text-left cursor-pointer rounded-2xl bg-[#0a1526] hover:bg-[#0e1f38] border border-[#f5d77f]/25 hover:border-[#f5d77f]/65 p-4 sm:p-5 lg:p-6 transition-colors flex flex-col justify-between gap-4 text-white min-w-0"
+                  className="group relative overflow-hidden text-left cursor-pointer rounded-2xl bg-[#0a1526]/88 backdrop-blur-[2px] hover:bg-[#0e1f38] border border-[#f5d77f]/30 hover:border-[#f5d77f]/70 p-4 sm:p-5 lg:p-6 transition-colors flex flex-col justify-between gap-4 text-white min-w-0"
                 >
-                  <div className="space-y-2.5 w-full min-w-0">
+                  <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0">
+                    <div
+                      className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
+                      style={{
+                        background:
+                          auc.status === 'live'
+                            ? 'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.16) 50%, transparent 100%)'
+                            : 'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.09) 50%, transparent 100%)'
+                      }}
+                    />
+                  </div>
+                  <div className="relative z-10 space-y-2.5 w-full min-w-0">
                     <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider flex-wrap">
                       <span
                         className={
@@ -140,7 +151,7 @@ export function PublicAuctionList({
                     </div>
                   </div>
 
-                  <div className="w-full pt-3 border-t border-[#162b4a] flex items-center justify-between text-xs text-[#f5d77f] font-black">
+                  <div className="relative z-10 w-full pt-3 border-t border-[#162b4a] flex items-center justify-between text-xs text-[#f5d77f] font-black">
                     <span>Open Live Screen</span>
                     <ArrowRight className="w-4 h-4 text-[#f5d77f] group-hover:translate-x-1 transition-transform shrink-0" />
                   </div>

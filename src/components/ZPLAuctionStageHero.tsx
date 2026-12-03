@@ -1,6 +1,7 @@
 import React from 'react';
 import { ZPLAuctionStageEmblem } from './ZPLAuctionStageEmblem';
 import { Shield } from 'lucide-react';
+import { PlayerAuraBackdrop } from './PlayerAuraBackdrop';
 import type { Auction } from '../types/auction';
 
 interface ZPLAuctionStageHeroProps {
@@ -24,9 +25,11 @@ export function ZPLAuctionStageHero({
       className="relative w-full rounded-3xl overflow-hidden border border-[#f5d77f]/30 text-white shadow-2xl"
       style={{
         background:
-          'radial-gradient(ellipse 80% 55% at 50% 28%, rgba(22,47,84,0.75) 0%, rgba(10,21,38,0.96) 58%, #060c16 100%)'
+          'radial-gradient(ellipse 80% 55% at 50% 28%, rgba(22,47,84,0.75) 0%, rgba(10,21,38,0.92) 58%, rgba(6,12,22,0.94) 100%)'
       }}
     >
+      {/* Continuous Live Stage Spotlight & Rays */}
+      <PlayerAuraBackdrop variant="lastSold" focalPosition="center" />
       {/* CLEAN TOP BAR */}
       <div className="relative z-20 px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex items-center justify-between gap-3 border-b border-[#f5d77f]/15">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">

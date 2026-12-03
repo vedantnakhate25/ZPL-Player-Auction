@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   Sparkles
 } from 'lucide-react';
+import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 
 interface AdminCreateAuctionProps {
   adminUid: string;
@@ -94,8 +95,9 @@ export function AdminCreateAuction({
   };
 
   return (
-    <div className="min-h-screen bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 flex items-center justify-center selection:bg-[#f5d77f] selection:text-[#060c16]">
-      <div className="w-full max-w-xl">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 flex items-center justify-center overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+      <AuctionLiveBackdrop intensity="ambient" />
+      <div className="relative z-10 w-full max-w-xl">
         <div className="mb-6 flex items-center gap-3">
           <button
             onClick={onCancel}

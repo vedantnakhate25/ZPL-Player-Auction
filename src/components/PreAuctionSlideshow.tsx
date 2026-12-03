@@ -11,6 +11,7 @@ import {
   Share2,
   Trophy
 } from 'lucide-react';
+import { PlayerAuraBackdrop } from './PlayerAuraBackdrop';
 
 interface PreAuctionSlideshowProps {
   auction: Auction;
@@ -130,12 +131,14 @@ function PreAuctionSlideshowComponent({
 
       {/* MAIN CAROUSEL SHOWCASE */}
       <div
-        className={`relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#0a1526] via-[#060c16] to-[#0a1526] border border-[#f5d77f]/25 shadow-2xl ${
+        className={`relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#0a1526]/90 via-[#060c16]/88 to-[#0a1526]/90 border border-[#f5d77f]/35 shadow-2xl ${
           isProjectorMode
             ? 'w-full flex-1 min-h-0 h-full flex flex-col'
             : 'h-[390px] sm:h-[490px] md:h-[560px] lg:h-[600px]'
         }`}
       >
+        {/* Continuous Live Broadcast Aura Behind Slideshow */}
+        <PlayerAuraBackdrop variant="lastSold" focalPosition="center" />
         {/* SLIDE WITH SMOOTH GPU-ACCELERATED TRANSITION */}
         {currentSlide && (
           <AnimatePresence mode="wait">
