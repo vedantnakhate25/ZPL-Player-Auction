@@ -358,7 +358,7 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
 
         {/* ADD / EDIT MODAL */}
         {showAddModal && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3 sm:p-4">
             <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl bg-zinc-950 border border-zinc-800 p-5 sm:p-8 shadow-2xl space-y-6">
               <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
                 <h3 className="text-xl font-black text-white">

@@ -18,10 +18,8 @@ import type { Auction, Team } from '../types/auction';
 import { createSampleAuction } from '../lib/sampleData';
 import { AdminPreAuctionPhotoManager } from '../components/AdminPreAuctionPhotoManager';
 import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
-import { useLiveViewers, formatViewerCount } from '../lib/useLiveViewers';
 import {
   Plus,
-  Play,
   Calendar,
   Clock,
   Users,
@@ -30,10 +28,8 @@ import {
   ExternalLink,
   Sparkles,
   LogOut,
-  ChevronRight,
   Radio,
   FileText,
-  Eye,
   Image as ImageIcon,
   ShieldCheck
 } from 'lucide-react';
@@ -48,20 +44,6 @@ interface AdminDashboardProps {
   onViewResults: (auctionId: string) => void;
   onNavigateHome: () => void;
   onLogout?: () => void;
-}
-
-function AuctionLiveViewerTag({ auctionId }: { auctionId: string }) {
-  const count = useLiveViewers(auctionId, false);
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-800 text-emerald-300 text-xs font-black">
-      <span className="relative flex h-2 w-2">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-      </span>
-      <Eye className="w-3.5 h-3.5 text-emerald-400" />
-      <span>{formatViewerCount(count)} watching live</span>
-    </span>
-  );
 }
 
 export function AdminDashboard({
@@ -396,7 +378,6 @@ export function AdminDashboard({
                           Unsold Round
                         </span>
                       )}
-                      <AuctionLiveViewerTag auctionId={auc.id} />
                     </div>
 
                     <h3 className="text-lg sm:text-2xl font-black text-white break-words">
@@ -487,7 +468,7 @@ export function AdminDashboard({
 
       {/* IN-APP CONFIRMATION MODAL FOR DELETING AUCTION */}
       {auctionToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85">
           <div className="w-full max-w-md bg-zinc-950 border border-zinc-800 rounded-3xl p-6 shadow-2xl space-y-5">
             <div className="flex items-center gap-3">
               <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-500">

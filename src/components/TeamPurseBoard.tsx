@@ -143,21 +143,6 @@ function TeamPurseBoardComponent({
               }`}
               title={`Click to view players bought by ${team.name}`}
             >
-              {/* Continuous subtle metallic sheen across team purse cards */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
-              >
-                <div
-                  className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
-                  style={{
-                    background: isWinning
-                      ? 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.42) 50%, transparent 100%)'
-                      : 'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.10) 50%, transparent 100%)'
-                  }}
-                />
-              </div>
-
               {/* Top indicator if active highest bidder */}
               {isWinning && (
                 <div className="absolute z-10 top-0 right-0 px-3 py-0.5 bg-[#060c16] text-[#f5d77f] text-[10px] font-black uppercase tracking-wider rounded-bl-xl shadow-sm border-b border-l border-[#f5d77f]/40">
@@ -386,31 +371,10 @@ function TeamPurseBoardComponent({
                     return (
                       <div
                         key={player.id}
-                        className="relative overflow-hidden flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#060c16] border border-[#13243f] hover:border-[#f5d77f]/40 transition-colors shadow-xs"
+                        className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#060c16] border border-[#13243f] hover:border-[#f5d77f]/40 transition-colors shadow-xs"
                       >
-                        {/* Continuous animated player row spotlight & broadcast sheen */}
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden"
-                        >
-                          <div
-                            className="animate-player-spotlight absolute -inset-4 opacity-75"
-                            style={{
-                              background:
-                                'radial-gradient(ellipse 65% 85% at 14% 50%, rgba(245,215,127,0.24) 0%, rgba(25,49,85,0.22) 52%, transparent 80%)'
-                            }}
-                          />
-                          <div
-                            className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
-                            style={{
-                              background:
-                                'linear-gradient(90deg, transparent 0%, rgba(255,244,194,0.16) 50%, transparent 100%)'
-                            }}
-                          />
-                        </div>
-
                         {/* Player Photo & Details */}
-                        <div className="relative z-10 flex items-center gap-3 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0">
                           <img
                             src={player.photoUrl}
                             alt={player.name}

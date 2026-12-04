@@ -5,8 +5,8 @@
  */
 export function compressImage(
   file: File,
-  maxDimension: number = 320,
-  quality: number = 0.82
+  maxDimension: number = 260,
+  quality: number = 0.72
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     // If not an image file, reject
@@ -58,8 +58,8 @@ export function compressImage(
 
           try {
             const pngDataUrl = canvas.toDataURL('image/png');
-            // If PNG size is reasonable (< 200KB base64), preserve transparent PNG
-            if (pngDataUrl.length < 220000) {
+            // If PNG size is compact (< 65KB base64), preserve transparent PNG
+            if (pngDataUrl.length < 65000) {
               resolve(pngDataUrl);
               return;
             }

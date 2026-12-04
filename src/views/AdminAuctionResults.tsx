@@ -245,25 +245,9 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
                       {teamPlayers.map((tp) => (
                         <div
                           key={tp.id}
-                          className="relative overflow-hidden flex items-center justify-between p-2.5 rounded-xl bg-[#060c16] border border-[#f5d77f]/25 text-xs"
+                          className="flex items-center justify-between p-2.5 rounded-xl bg-[#060c16] border border-[#f5d77f]/25 text-xs"
                         >
-                          <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-                            <div
-                              className="animate-player-spotlight absolute -inset-3 opacity-65"
-                              style={{
-                                background:
-                                  'radial-gradient(ellipse 65% 85% at 14% 50%, rgba(52,211,153,0.20) 0%, rgba(245,215,127,0.14) 50%, transparent 80%)'
-                              }}
-                            />
-                            <div
-                              className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
-                              style={{
-                                background:
-                                  'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.14) 50%, transparent 100%)'
-                              }}
-                            />
-                          </div>
-                          <div className="relative z-10 flex items-center gap-3 min-w-0">
+                          <div className="flex items-center gap-3 min-w-0">
                             <img
                               src={tp.photoUrl}
                               alt={tp.name}
@@ -315,31 +299,15 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
               {unsoldPlayers.map((up) => (
                 <div
                   key={up.id}
-                  className="relative overflow-hidden flex items-center gap-3 p-3 rounded-xl bg-[#060c16] border border-rose-500/35 text-xs"
+                  className="flex items-center gap-3 p-3 rounded-xl bg-[#060c16] border border-rose-500/35 text-xs"
                 >
-                  <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-                    <div
-                      className="animate-player-spotlight absolute -inset-3 opacity-65"
-                      style={{
-                        background:
-                          'radial-gradient(ellipse 65% 85% at 18% 50%, rgba(244,63,94,0.24) 0%, transparent 78%)'
-                      }}
-                    />
-                    <div
-                      className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
-                      style={{
-                        background:
-                          'linear-gradient(90deg, transparent 0%, rgba(244,63,94,0.15) 50%, transparent 100%)'
-                      }}
-                    />
-                  </div>
                   <img
                     src={up.photoUrl}
                     alt={up.name}
                     referrerPolicy="no-referrer"
-                    className="relative z-10 w-10 h-10 rounded-lg object-cover object-top border border-rose-500/50 shrink-0"
+                    className="w-10 h-10 rounded-lg object-cover object-top border border-rose-500/50 shrink-0"
                   />
-                  <div className="relative z-10 min-w-0">
+                  <div className="min-w-0">
                     <span className="font-bold text-white truncate block">
                       {up.name}
                     </span>

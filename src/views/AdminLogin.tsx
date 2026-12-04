@@ -79,7 +79,7 @@ export function AdminLogin({ onSuccess, onNavigateHome }: AdminLoginProps) {
         </div>
 
         {/* LOGIN FORM CARD */}
-        <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-6 sm:p-8 shadow-2xl shadow-[#040811]/80 space-y-6 backdrop-blur-md">
+        <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-6 sm:p-8 shadow-2xl shadow-[#040811]/80 space-y-6">
           {error && (
             <div className="p-4 rounded-2xl bg-rose-950/80 border border-rose-800 text-rose-200 text-xs sm:text-sm flex items-start gap-3 shadow-xs">
               <AlertCircle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />

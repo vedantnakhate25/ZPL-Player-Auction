@@ -29,7 +29,6 @@ import {
   ChevronLeft
 } from 'lucide-react';
 import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
-import { PlayerAuraBackdrop } from '../components/PlayerAuraBackdrop';
 
 interface AdminManagePlayersProps {
   auctionId: string;
@@ -481,45 +480,28 @@ export function AdminManagePlayers({
             {filteredPlayers.map((p) => (
               <div
                 key={p.id}
-                className="rounded-3xl bg-[#0a1526]/88 backdrop-blur-[2px] border border-[#f5d77f]/25 p-4 shadow-xl hover:border-[#f5d77f]/55 transition-all flex flex-col justify-between space-y-3 relative overflow-hidden"
+                className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 shadow-xl hover:border-[#f5d77f]/55 transition-colors flex flex-col justify-between space-y-3 relative overflow-hidden"
               >
-                <PlayerAuraBackdrop
-                  variant={p.status === 'sold' ? 'sold' : p.status === 'unsold' ? 'unsold' : 'bidding'}
-                  role={p.role}
-                  compact
-                  focalPosition="top"
-                />
                 {/* Photo & Role */}
-                <div className="relative z-10 w-full aspect-square rounded-2xl overflow-hidden bg-[#060c16] border border-[#f5d77f]/30">
-                  <div
-                    aria-hidden="true"
-                    className="animate-player-spotlight pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        p.status === 'sold'
-                          ? 'radial-gradient(circle at 50% 42%, rgba(52,211,153,0.34) 0%, rgba(10,21,38,0.9) 75%)'
-                          : p.status === 'unsold'
-                          ? 'radial-gradient(circle at 50% 42%, rgba(244,63,94,0.30) 0%, rgba(10,21,38,0.9) 75%)'
-                          : 'radial-gradient(circle at 50% 42%, rgba(245,215,127,0.30) 0%, rgba(18,38,68,0.9) 65%, #060c16 100%)'
-                    }}
-                  />
+                <div className="relative w-full aspect-square rounded-2xl overflow-hidden bg-[#060c16] border border-[#f5d77f]/30">
                   <img
                     src={p.photoUrl}
                     alt={p.name}
                     referrerPolicy="no-referrer"
-                    className="relative z-10 w-full h-full object-cover object-top"
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top"
                   />
-                  
+
                   {/* Slot Tag on top left */}
-                  <div className="absolute z-20 top-2 left-2 max-w-[60%] truncate px-2.5 py-0.5 rounded-lg bg-[#f5d77f] text-[#060c16] text-[10px] font-black uppercase tracking-wider shadow-sm">
+                  <div className="absolute z-10 top-2 left-2 max-w-[60%] truncate px-2.5 py-0.5 rounded-lg bg-[#f5d77f] text-[#060c16] text-[10px] font-black uppercase tracking-wider shadow-sm">
                     {p.slotName || `Slot ${p.slotNumber || 1}`}
                   </div>
 
-                  <div className="absolute z-20 top-2 right-2 px-2.5 py-1 rounded-xl bg-black/90 backdrop-blur-md text-[11px] font-black tracking-wide text-amber-300 border border-zinc-700">
+                  <div className="absolute z-10 top-2 right-2 px-2.5 py-1 rounded-xl bg-black/90 text-[11px] font-black tracking-wide text-amber-300 border border-zinc-700">
                     {p.role}
                   </div>
 
-                  <div className="absolute z-20 bottom-2 left-2 px-2.5 py-1 rounded-xl bg-black/90 backdrop-blur-md text-[11px] font-black uppercase tracking-wider">
+                  <div className="absolute z-10 bottom-2 left-2 px-2.5 py-1 rounded-xl bg-black/90 text-[11px] font-black uppercase tracking-wider">
                     <span
                       className={
                         p.status === 'sold'

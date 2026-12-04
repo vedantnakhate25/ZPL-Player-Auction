@@ -101,19 +101,8 @@ export function PublicAuctionList({
                   key={auc.id}
                   type="button"
                   onClick={() => onSelectAuction(auc.id)}
-                  className="group relative overflow-hidden text-left cursor-pointer rounded-2xl bg-[#0a1526]/88 backdrop-blur-[2px] hover:bg-[#0e1f38] border border-[#f5d77f]/30 hover:border-[#f5d77f]/70 p-4 sm:p-5 lg:p-6 transition-colors flex flex-col justify-between gap-4 text-white min-w-0"
+                  className="group relative overflow-hidden text-left cursor-pointer rounded-2xl bg-[#0a1526]/95 hover:bg-[#0e1f38] border border-[#f5d77f]/30 hover:border-[#f5d77f]/70 p-4 sm:p-5 lg:p-6 transition-colors flex flex-col justify-between gap-4 text-white min-w-0"
                 >
-                  <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0">
-                    <div
-                      className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
-                      style={{
-                        background:
-                          auc.status === 'live'
-                            ? 'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.16) 50%, transparent 100%)'
-                            : 'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.09) 50%, transparent 100%)'
-                      }}
-                    />
-                  </div>
                   <div className="relative z-10 space-y-2.5 w-full min-w-0">
                     <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider flex-wrap">
                       <span

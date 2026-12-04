@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { AuctionState } from '../types/auction';
 import { Gavel, RotateCcw, Clock } from 'lucide-react';
-import { AuctionLiveBackdrop } from './AuctionLiveBackdrop';
 import { PlayerAuraBackdrop } from './PlayerAuraBackdrop';
 
 interface UnsoldRoundBannerProps {
@@ -84,14 +83,13 @@ function UnsoldRoundBannerComponent({ auctionState }: UnsoldRoundBannerProps) {
         aria-label="Unsold Player Round Starts"
         className="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6 bg-[#040811]/92 select-none"
       >
-        <AuctionLiveBackdrop intensity="live" fixed={false} />
         <motion.div
           key={startedAt}
-          initial={{ opacity: 0, scale: 0.92, y: 18 }}
+          initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 10 }}
-          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          className="relative z-10 w-full max-w-3xl max-h-[92dvh] overflow-y-auto mx-auto rounded-3xl bg-gradient-to-b from-[#102342]/95 via-[#0a1526]/95 to-[#060c16]/95 border-2 border-[#f5d77f] p-5 sm:p-8 md:p-12 text-center shadow-[0_28px_90px_rgba(0,0,0,0.85)] overflow-hidden"
+          exit={{ opacity: 0, scale: 0.97 }}
+          transition={{ duration: 0.22, ease: 'easeOut' }}
+          className="relative z-10 w-full max-w-3xl max-h-[92dvh] overflow-y-auto mx-auto rounded-3xl bg-gradient-to-b from-[#102342] via-[#0a1526] to-[#060c16] border-2 border-[#f5d77f] p-5 sm:p-8 md:p-12 text-center shadow-[0_28px_90px_rgba(0,0,0,0.85)]"
         >
           <PlayerAuraBackdrop variant="bidding" focalPosition="center" />
 
@@ -100,16 +98,8 @@ function UnsoldRoundBannerComponent({ auctionState }: UnsoldRoundBannerProps) {
 
           {/* Official ZPL Crest */}
           <div className="relative z-10 flex flex-col items-center space-y-4 sm:space-y-6">
-            <div className="relative w-16 h-16 sm:w-24 sm:h-24 rounded-full p-[2.5px] flex items-center justify-center shadow-xl overflow-hidden">
-              <div
-                aria-hidden="true"
-                className="animate-player-halo-spin absolute -inset-6 pointer-events-none"
-                style={{
-                  background:
-                    'conic-gradient(from 0deg, #f5d77f, #193155, #fff4c2, #d4af37, #193155, #f5d77f)'
-                }}
-              />
-              <div className="relative z-10 w-full h-full rounded-full bg-[#060c16] p-1.5 flex items-center justify-center">
+            <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full p-[2.5px] bg-gradient-to-br from-[#fff4c2] via-[#f5d77f] to-[#a67f1e] flex items-center justify-center shadow-xl">
+              <div className="w-full h-full rounded-full bg-[#060c16] p-1.5 flex items-center justify-center">
                 <img
                   src="/assets/aistudio/file_00000000661882118ee895643705c2c1_2d4830dd.png"
                   alt="ZPL Official Crest"

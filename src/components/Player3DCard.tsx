@@ -65,7 +65,7 @@ export function Player3DCard({
     >
       {/* 3D Dynamic Card Container (Dark Blue & Light Gold Theme) */}
       <div
-        className={`relative overflow-hidden w-full rounded-3xl bg-gradient-to-b from-[#0b172a] via-[#060c16] to-[#0a1526] backdrop-blur-xl transition-transform duration-500 preserve-3d animate-float-card ${
+        className={`relative overflow-hidden w-full rounded-3xl bg-gradient-to-b from-[#0b172a] via-[#060c16] to-[#0a1526] transition-transform duration-300 ${
           isProjectorMode ? 'p-3 sm:p-4 md:p-5' : 'p-5 sm:p-7 md:p-8'
         } ${getCardStatusBorder()}`}
       >
@@ -119,7 +119,7 @@ export function Player3DCard({
             <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#060c16]/90 via-transparent to-transparent" />
 
             {/* Role tag over photo */}
-            <div className="absolute top-2.5 right-2.5 px-3 py-1 rounded-xl bg-[#081220]/95 border border-[#f5d77f]/40 backdrop-blur-md flex items-center gap-1.5 shadow-md">
+            <div className="absolute top-2.5 right-2.5 px-3 py-1 rounded-xl bg-[#081220]/95 border border-[#f5d77f]/40 flex items-center gap-1.5 shadow-md">
               {getRoleIcon(role)}
               <span className="text-xs font-black tracking-wide text-[#f5d77f]">
                 {role}
@@ -172,7 +172,7 @@ export function Player3DCard({
         {/* Dynamic Status Presentation */}
         <div className={`border-t border-zinc-800 ${isProjectorMode ? 'mt-3 pt-2' : 'mt-6 pt-4'}`}>
           {status === 'sold' && (
-            <div className={`animate-pulse-sold rounded-2xl bg-emerald-950/80 border-2 border-emerald-500 text-center shadow-xl ${
+            <div className={`rounded-2xl bg-emerald-950/90 border-2 border-emerald-500 text-center shadow-xl ${
               isProjectorMode ? 'p-3 space-y-2' : 'p-5 sm:p-7 space-y-4'
             }`}>
               <div className={`inline-block rounded-full bg-emerald-600 text-white font-black tracking-widest uppercase shadow-md shadow-emerald-950/50 ${
@@ -201,7 +201,7 @@ export function Player3DCard({
           )}
 
           {status === 'unsold' && (
-            <div className={`animate-pulse-unsold rounded-2xl bg-rose-950/80 border-2 border-red-500 text-center shadow-xl ${
+            <div className={`rounded-2xl bg-rose-950/90 border-2 border-red-500 text-center shadow-xl ${
               isProjectorMode ? 'p-3 space-y-1.5' : 'p-5 sm:p-7 space-y-3'
             }`}>
               <div className={`inline-block rounded-full bg-red-600 text-white font-black tracking-widest uppercase shadow-md shadow-red-950/50 ${

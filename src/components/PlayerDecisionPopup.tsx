@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import type { AuctionState, Team } from '../types/auction';
+import type { AuctionState, Team, Player } from '../types/auction';
 import { Trophy, Check, X, Shield, Zap } from 'lucide-react';
 import { PlayerAuraBackdrop } from './PlayerAuraBackdrop';
-import { AuctionLiveBackdrop } from './AuctionLiveBackdrop';
 
 interface PlayerDecisionPopupProps {
   auctionState?: AuctionState | null;
   teams: Team[];
+  players?: Player[];
   onClose?: () => void;
 }
 
@@ -16,6 +16,7 @@ const AUTO_DISMISS_MS = 7000;
 function PlayerDecisionPopupComponent({
   auctionState,
   teams,
+  players = [],
   onClose
 }: PlayerDecisionPopupProps) {
   const [photoError, setPhotoError] = useState(false);
@@ -70,7 +71,14 @@ function PlayerDecisionPopupComponent({
     (isUnsold ? auctionState?.lastUnsoldPlayerRole : undefined) ||
     'Player';
 
+  const matchedPlayer = players.find(
+    (p) =>
+      (auctionState?.currentPlayerId && p.id === auctionState.currentPlayerId) ||
+      p.name.trim().toLowerCase() === playerName.trim().toLowerCase()
+  );
+
   const playerPhoto =
+    matchedPlayer?.photoUrl ||
     auctionState?.currentPlayerPhoto ||
     (isSold ? auctionState?.lastSoldPlayerPhoto : auctionState?.lastUnsoldPlayerPhoto) ||
     '';
@@ -105,16 +113,15 @@ function PlayerDecisionPopupComponent({
         role="dialog"
         aria-modal="true"
         aria-label={isSold ? `${playerName} Sold` : `${playerName} Unsold`}
-        className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6 bg-[#040811]/90 select-none overflow-y-auto"
+        className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-6 bg-[#040811]/92 select-none overflow-y-auto"
       >
-        <AuctionLiveBackdrop intensity="live" fixed={false} />
         <motion.div
           key={currentEventKey}
-          initial={{ opacity: 0, scale: 0.94, y: 16 }}
+          initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 10 }}
-          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className={`relative z-10 w-full max-w-3xl mx-auto rounded-2xl sm:rounded-3xl bg-gradient-to-b from-[#0e1e36] via-[#0a1526] to-[#060c16] p-3.5 sm:p-7 shadow-2xl border-2 overflow-hidden ${
+          exit={{ opacity: 0, scale: 0.97 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className={`relative z-10 w-full max-w-3xl max-h-[92dvh] overflow-y-auto mx-auto rounded-2xl sm:rounded-3xl bg-gradient-to-b from-[#0e1e36] via-[#0a1526] to-[#060c16] p-3.5 sm:p-7 shadow-2xl border-2 ${
             isSold
               ? 'border-[#f5d77f] shadow-[0_24px_70px_rgba(0,0,0,0.75)]'
               : 'border-rose-500 shadow-[0_24px_70px_rgba(0,0,0,0.75)]'
@@ -163,23 +170,14 @@ function PlayerDecisionPopupComponent({
               {/* Side-by-Side Single Row on Mobile AND Desktop */}
               <div className="grid grid-cols-2 gap-2.5 sm:gap-5 items-stretch">
                 {/* 1. ACQUIRED PLAYER CARD */}
-                <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#07101f]/90 border border-[#f5d77f]/35 p-2.5 sm:p-5 flex flex-col items-center justify-between text-center min-w-0">
-                  <PlayerAuraBackdrop variant="sold" role={playerRole} compact focalPosition="center" />
+                <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#07101f] border border-[#f5d77f]/35 p-2.5 sm:p-5 flex flex-col items-center justify-between text-center min-w-0">
                   <span className="relative z-10 text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-[0.18em] text-[#f5d77f] inline-flex items-center gap-1 mb-2 sm:mb-4">
                     <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#f5d77f] shrink-0" />
                     <span className="truncate">Player</span>
                   </span>
 
-                  <div className="relative z-10 w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-xl sm:rounded-2xl p-[2px] sm:p-[2.5px] shadow-lg shrink-0 overflow-hidden">
-                    <div
-                      aria-hidden="true"
-                      className="animate-player-halo-spin absolute -inset-10 pointer-events-none select-none"
-                      style={{
-                        background:
-                          'conic-gradient(from 0deg, #34d399, #fff4c2, #10b981, #f5d77f, #34d399)'
-                      }}
-                    />
-                    <div className="relative z-10 w-full h-full rounded-[10px] sm:rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
+                  <div className="relative z-10 w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-xl sm:rounded-2xl p-[2px] sm:p-[2.5px] bg-gradient-to-br from-emerald-400 via-[#fff4c2] to-emerald-600 shadow-lg shrink-0 overflow-hidden">
+                    <div className="w-full h-full rounded-[10px] sm:rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
                       {playerPhoto && !photoError ? (
                         <img
                           src={playerPhoto}
@@ -210,23 +208,14 @@ function PlayerDecisionPopupComponent({
                 </div>
 
                 {/* 2. WINNING FRANCHISE CARD */}
-                <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#07101f]/90 border border-[#f5d77f]/35 p-2.5 sm:p-5 flex flex-col items-center justify-between text-center min-w-0">
-                  <PlayerAuraBackdrop variant="lastSold" compact focalPosition="center" />
+                <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-[#07101f] border border-[#f5d77f]/35 p-2.5 sm:p-5 flex flex-col items-center justify-between text-center min-w-0">
                   <span className="relative z-10 text-[9px] sm:text-[10px] font-black uppercase tracking-wider sm:tracking-[0.18em] text-[#f5d77f] inline-flex items-center gap-1 mb-2 sm:mb-4">
                     <Shield className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#f5d77f] shrink-0" />
                     <span className="truncate">Franchise</span>
                   </span>
 
-                  <div className="relative z-10 w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-xl sm:rounded-2xl p-[2px] sm:p-[2.5px] shadow-lg shrink-0 overflow-hidden">
-                    <div
-                      aria-hidden="true"
-                      className="animate-player-halo-spin absolute -inset-10 pointer-events-none select-none"
-                      style={{
-                        background:
-                          'conic-gradient(from 0deg, #f5d77f, #193155, #fff4c2, #d4af37, #193155, #f5d77f)'
-                      }}
-                    />
-                    <div className="relative z-10 w-full h-full rounded-[10px] sm:rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
+                  <div className="relative z-10 w-24 h-24 min-[380px]:w-28 min-[380px]:h-28 sm:w-44 sm:h-44 md:w-48 md:h-48 rounded-xl sm:rounded-2xl p-[2px] sm:p-[2.5px] bg-gradient-to-br from-[#fff4c2] via-[#f5d77f] to-[#a67f1e] shadow-lg shrink-0 overflow-hidden">
+                    <div className="w-full h-full rounded-[10px] sm:rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
                       {teamLogo && !teamLogoError ? (
                         <img
                           src={teamLogo}
@@ -286,18 +275,9 @@ function PlayerDecisionPopupComponent({
             </div>
           ) : (
             <div className="relative z-10 space-y-3.5 max-w-md mx-auto">
-              <div className="relative overflow-hidden rounded-2xl bg-[#07101f]/90 border border-rose-500/45 p-4 sm:p-6 flex flex-col items-center text-center">
-                <PlayerAuraBackdrop variant="unsold" role={playerRole} compact focalPosition="center" />
-                <div className="relative z-10 w-32 h-32 sm:w-48 sm:h-48 rounded-2xl p-[2.5px] shadow-xl shrink-0 overflow-hidden">
-                  <div
-                    aria-hidden="true"
-                    className="animate-player-halo-spin absolute -inset-10 pointer-events-none select-none"
-                    style={{
-                      background:
-                        'conic-gradient(from 0deg, #f43f5e, #4c0519, #fb7185, #881337, #f43f5e)'
-                    }}
-                  />
-                  <div className="relative z-10 w-full h-full rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
+              <div className="relative overflow-hidden rounded-2xl bg-[#07101f] border border-rose-500/45 p-4 sm:p-6 flex flex-col items-center text-center">
+                <div className="relative z-10 w-32 h-32 sm:w-48 sm:h-48 rounded-2xl p-[2.5px] bg-gradient-to-br from-rose-500 via-red-600 to-rose-900 shadow-xl shrink-0 overflow-hidden">
+                  <div className="w-full h-full rounded-[14px] bg-[#060c16] overflow-hidden flex items-center justify-center">
                     {playerPhoto && !photoError ? (
                       <img
                         src={playerPhoto}

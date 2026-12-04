@@ -144,11 +144,10 @@ function PreAuctionSlideshowComponent({
           <AnimatePresence mode="wait">
             <motion.div
               key={currentSlide.id + '-' + currentIndex}
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 1.01 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
-              style={{ willChange: 'opacity, transform' }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
               className={`absolute inset-0 flex flex-col items-center justify-between min-h-0 overflow-hidden ${
                 isProjectorMode ? 'p-2 sm:p-3 md:p-4' : 'p-3.5 sm:p-6 md:p-8'
               }`}
@@ -198,8 +197,8 @@ function PreAuctionSlideshowComponent({
               {/* MAIN CONTENT: PHOTO vs SOCIAL MEDIA FINALE SLIDE */}
               {isSocialSlide ? (
                 <div className="w-full flex-1 flex flex-col items-center justify-center my-1 sm:my-2 min-h-0 z-20 overflow-y-auto">
-                  <div className={`w-full max-w-2xl bg-[#081220] backdrop-blur-md rounded-3xl border border-[#f5d77f]/30 shadow-2xl text-center ${
-                    isProjectorMode ? 'p-4 sm:p-5 space-y-3' : 'p-6 sm:p-8 space-y-6'
+                  <div className={`w-full max-w-2xl bg-[#081220] rounded-3xl border border-[#f5d77f]/30 shadow-2xl text-center ${
+                    isProjectorMode ? 'p-4 sm:p-5 space-y-3' : 'p-5 sm:p-8 space-y-5'
                   }`}>
                     <div className="flex items-center justify-center gap-3">
                       <div className="w-12 h-12 rounded-full bg-[#060c16] border border-[#f5d77f]/40 flex items-center justify-center shadow-lg">
@@ -258,7 +257,7 @@ function PreAuctionSlideshowComponent({
 
               {/* BOTTOM CAPTION */}
               <div className="w-full z-20 shrink-0 text-center">
-                <div className="max-w-xl mx-auto px-4 py-2 rounded-2xl bg-[#060c16]/90 border border-[#13243f] backdrop-blur-md shadow-lg">
+                <div className="max-w-xl mx-auto px-4 py-2 rounded-2xl bg-[#060c16]/95 border border-[#13243f] shadow-lg">
                   <h4 className="text-sm sm:text-base font-black text-white uppercase tracking-tight truncate">
                     {currentSlide.title}
                   </h4>

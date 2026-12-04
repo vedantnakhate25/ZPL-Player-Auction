@@ -16,7 +16,6 @@ import { UnsoldRoundBanner } from '../components/UnsoldRoundBanner';
 import { AdminPreAuctionPhotoManager } from '../components/AdminPreAuctionPhotoManager';
 import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 import { PlayerAuraBackdrop } from '../components/PlayerAuraBackdrop';
-import { useLiveViewers, formatViewerCount } from '../lib/useLiveViewers';
 import { exportAuctionResultsToExcel } from '../lib/exportAuctionExcel';
 import {
   Play,
@@ -30,7 +29,6 @@ import {
   Shield,
   AlertCircle,
   Users,
-  Eye,
   CheckCircle2,
   ChevronLeft,
   ChevronDown,
@@ -52,6 +50,10 @@ interface AdminLiveAuctionControlProps {
 
 const AUTO_NEXT_AFTER_DECISION_MS = 7000;
 const UNSOLD_ROUND_BANNER_MS = 20000;
+
+// Keep real-time auctionState docs tiny (<1KB) across 10-20 concurrent devices; viewers resolve base64 media from cached players/teams
+const leanMediaUrl = (url?: string | null): string =>
+  url && url.length <= 2048 ? url : '';
 
 function shufflePlayersWithinSlots(list: Player[]): Player[] {
   const bySlot = new Map<number, Player[]>();
@@ -89,8 +91,6 @@ export function AdminLiveAuctionControl({
   const [teams, setTeams] = useState<Team[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const liveViewerCount = useLiveViewers(auctionId, false);
 
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
   const [bidPoints, setBidPoints] = useState<number>(50);
@@ -396,7 +396,7 @@ export function AdminLiveAuctionControl({
         currentPlayerId: firstPlayer.id,
         currentPlayerName: firstPlayer.name,
         currentPlayerRole: firstPlayer.role,
-        currentPlayerPhoto: firstPlayer.photoUrl,
+        currentPlayerPhoto: leanMediaUrl(firstPlayer.photoUrl),
         currentPlayerBasePoints: firstPlayer.basePoints,
         currentPlayerSlotNumber: targetSlotNumber,
         currentPlayerSlotName: slotDisplayName,
@@ -486,7 +486,7 @@ export function AdminLiveAuctionControl({
         currentPlayerId: firstUnsold.id,
         currentPlayerName: firstUnsold.name,
         currentPlayerRole: firstUnsold.role,
-        currentPlayerPhoto: firstUnsold.photoUrl,
+        currentPlayerPhoto: leanMediaUrl(firstUnsold.photoUrl),
         currentPlayerBasePoints: firstUnsold.basePoints,
         currentPlayerSlotNumber: firstUnsold.slotNumber || 1,
         currentPlayerSlotName: firstUnsold.slotName || 'Unsold Recall',
@@ -559,12 +559,15 @@ export function AdminLiveAuctionControl({
         : prev
     );
 
+    // Keep bid sync packets tiny (<200 bytes) across 10-20 concurrent devices; viewers resolve base64 logos from cached teams
+    const leanTeamLogo = team?.logoUrl && team.logoUrl.length <= 2048 ? team.logoUrl : '';
+
     try {
       await updateDoc(doc(db, 'auctionState', auctionId), {
         currentBidPoints: sanitizedPoints,
         winningTeamId: team ? team.id : null,
         winningTeamName: team ? team.name : null,
-        winningTeamLogo: team ? team.logoUrl : null,
+        winningTeamLogo: team ? leanTeamLogo : null,
         winningTeamRemainingPurse: team ? team.remainingPurse : null,
         playerStatus: 'bidding',
         updatedAt: now
@@ -626,12 +629,15 @@ export function AdminLiveAuctionControl({
         : prev
     );
 
+    // Keep rapid-fire bid updates tiny (<200 bytes) so 10-20 concurrent devices update instantaneously
+    const leanTeamLogo = team.logoUrl && team.logoUrl.length <= 2048 ? team.logoUrl : '';
+
     try {
       await updateDoc(doc(db, 'auctionState', auctionId), {
         currentBidPoints: Number(newBid),
         winningTeamId: team.id,
         winningTeamName: team.name,
-        winningTeamLogo: team.logoUrl,
+        winningTeamLogo: leanTeamLogo,
         winningTeamRemainingPurse: team.remainingPurse,
         playerStatus: 'bidding',
         updatedAt: now
@@ -703,13 +709,13 @@ export function AdminLiveAuctionControl({
         currentBidPoints: finalPoints,
         winningTeamId: winningTeam.id,
         winningTeamName: winningTeam.name,
-        winningTeamLogo: winningTeam.logoUrl,
+        winningTeamLogo: leanMediaUrl(winningTeam.logoUrl),
         winningTeamRemainingPurse: newRemainingPurse,
         lastSoldPlayerName: currentPlayer.name,
-        lastSoldPlayerPhoto: currentPlayer.photoUrl,
+        lastSoldPlayerPhoto: leanMediaUrl(currentPlayer.photoUrl),
         lastSoldPoints: finalPoints,
         lastSoldTeamName: winningTeam.name,
-        lastSoldTeamLogo: winningTeam.logoUrl,
+        lastSoldTeamLogo: leanMediaUrl(winningTeam.logoUrl),
         updatedAt: now
       });
 
@@ -763,7 +769,7 @@ export function AdminLiveAuctionControl({
         winningTeamName: null,
         winningTeamLogo: null,
         lastUnsoldPlayerName: currentPlayer.name,
-        lastUnsoldPlayerPhoto: currentPlayer.photoUrl,
+        lastUnsoldPlayerPhoto: leanMediaUrl(currentPlayer.photoUrl),
         lastUnsoldPlayerRole: currentPlayer.role,
         lastUnsoldBasePoints: currentPlayer.basePoints,
         updatedAt: now
@@ -834,7 +840,7 @@ export function AdminLiveAuctionControl({
             currentPlayerId: nextPlayerInSlot.id,
             currentPlayerName: nextPlayerInSlot.name,
             currentPlayerRole: nextPlayerInSlot.role,
-            currentPlayerPhoto: nextPlayerInSlot.photoUrl,
+            currentPlayerPhoto: leanMediaUrl(nextPlayerInSlot.photoUrl),
             currentPlayerBasePoints: nextPlayerInSlot.basePoints,
             currentPlayerSlotNumber: nextPlayerInSlot.slotNumber || 1,
             currentPlayerSlotName: slotLabel,
@@ -913,7 +919,7 @@ export function AdminLiveAuctionControl({
             currentPlayerId: nextUnsold.id,
             currentPlayerName: nextUnsold.name,
             currentPlayerRole: nextUnsold.role,
-            currentPlayerPhoto: nextUnsold.photoUrl,
+            currentPlayerPhoto: leanMediaUrl(nextUnsold.photoUrl),
             currentPlayerBasePoints: nextUnsold.basePoints,
             currentPlayerSlotNumber: nextUnsold.slotNumber || 1,
             currentPlayerSlotName: nextUnsold.slotName || 'Unsold Recall',
@@ -996,7 +1002,7 @@ export function AdminLiveAuctionControl({
         intensity={auctionState?.status === 'live' ? 'live' : 'ambient'}
       />
       <CelebrationConfetti active={showCelebration} />
-      <PlayerDecisionPopup auctionState={auctionState} teams={teams} />
+      <PlayerDecisionPopup auctionState={auctionState} teams={teams} players={players} />
       <UnsoldRoundBanner auctionState={auctionState} />
 
       {/* TOP HEADER */}
@@ -1047,15 +1053,6 @@ export function AdminLiveAuctionControl({
 
         {/* ACTION BAR */}
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          <div
-            className="h-9 sm:h-10 inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 rounded-xl bg-[#0a1526] border border-[#162b4a] text-[11px] sm:text-xs font-bold text-white tabular-nums shrink-0"
-            title="Real-time viewers watching live"
-          >
-            <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400 shrink-0" />
-            <span>{formatViewerCount(liveViewerCount)}</span>
-            <span className="text-[#a1b3cb] hidden sm:inline">Live</span>
-          </div>
-
           <button
             onClick={() => setShowPreAuctionPhotoManager(true)}
             className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl bg-[#0a1526] hover:bg-[#10223d] border border-[#f5d77f]/35 text-[11px] sm:text-xs font-bold text-[#f5d77f] transition-colors cursor-pointer whitespace-nowrap shrink-0"
@@ -1376,27 +1373,11 @@ export function AdminLiveAuctionControl({
                     focalPosition="auto"
                   />
                   <div className="relative z-10 shrink-0">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none select-none absolute -inset-1.5 rounded-2xl overflow-hidden opacity-75"
-                    >
-                      <div
-                        className="animate-player-halo-spin absolute -inset-4"
-                        style={{
-                          background:
-                            auctionState.playerStatus === 'sold'
-                              ? 'conic-gradient(from 0deg, transparent 0deg, rgba(52,211,153,0.55) 80deg, transparent 170deg, rgba(245,215,127,0.45) 260deg, transparent 360deg)'
-                              : auctionState.playerStatus === 'unsold'
-                              ? 'conic-gradient(from 0deg, transparent 0deg, rgba(244,63,94,0.5) 80deg, transparent 170deg, rgba(244,63,94,0.3) 260deg, transparent 360deg)'
-                              : 'conic-gradient(from 0deg, transparent 0deg, rgba(245,215,127,0.55) 80deg, transparent 170deg, rgba(96,165,250,0.32) 260deg, transparent 360deg)'
-                        }}
-                      />
-                    </div>
                     <img
                       src={currentPlayer.photoUrl}
                       alt={currentPlayer.name}
                       referrerPolicy="no-referrer"
-                      className="relative z-10 w-22 h-22 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border-2 border-[#f5d77f]/60 bg-[#0a1526] shrink-0"
+                      className="w-22 h-22 sm:w-24 sm:h-24 rounded-2xl object-cover object-top border-2 border-[#f5d77f]/65 bg-[#0a1526] shrink-0 shadow-md"
                     />
                   </div>
                   <div className="relative z-10 flex-1 min-w-0 text-center sm:text-left space-y-1">
@@ -1444,20 +1425,11 @@ export function AdminLiveAuctionControl({
 
               {/* LIVE HIGHEST BIDDER BANNER */}
               <div
-                className={`relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-[#060c16]/90 border-2 transition-colors ${
+                className={`p-4 sm:p-5 rounded-2xl bg-[#060c16] border-2 transition-colors ${
                   activeHoldingTeam ? 'border-[#f5d77f]' : 'border-[#162b4a]'
                 }`}
               >
-                <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0">
-                  <div
-                    className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
-                    style={{
-                      background:
-                        'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.14) 50%, transparent 100%)'
-                    }}
-                  />
-                </div>
-                <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5 w-full sm:w-auto min-w-0">
                     {activeHoldingTeam ? (
                       <>
@@ -1934,25 +1906,9 @@ export function AdminLiveAuctionControl({
                 {activeSlotUpcomingPlayers.slice(0, 6).map((p) => (
                   <div
                     key={p.id}
-                    className="relative overflow-hidden flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-[#162b4a] text-xs"
+                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-[#162b4a] text-xs"
                   >
-                    <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-                      <div
-                        className="animate-player-spotlight absolute -inset-3 opacity-60"
-                        style={{
-                          background:
-                            'radial-gradient(ellipse 60% 80% at 15% 50%, rgba(245,215,127,0.18) 0%, transparent 78%)'
-                        }}
-                      />
-                      <div
-                        className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
-                        style={{
-                          background:
-                            'linear-gradient(90deg, transparent 0%, rgba(245,215,127,0.12) 50%, transparent 100%)'
-                        }}
-                      />
-                    </div>
-                    <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <img
                         src={p.photoUrl}
                         alt={p.name}
@@ -1966,7 +1922,7 @@ export function AdminLiveAuctionControl({
                         </span>
                       </div>
                     </div>
-                    <span className="relative z-10 text-[#f5d77f] font-bold shrink-0 tabular-nums">
+                    <span className="text-[#f5d77f] font-bold shrink-0 tabular-nums">
                       ₹ {p.basePoints}
                     </span>
                   </div>
@@ -1995,25 +1951,9 @@ export function AdminLiveAuctionControl({
                 {unsoldPlayers.map((p) => (
                   <div
                     key={p.id}
-                    className="relative overflow-hidden flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-rose-500/30 text-xs"
+                    className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#060c16] border border-rose-500/30 text-xs"
                   >
-                    <div aria-hidden="true" className="pointer-events-none select-none absolute inset-0 z-0 overflow-hidden">
-                      <div
-                        className="animate-player-spotlight absolute -inset-3 opacity-60"
-                        style={{
-                          background:
-                            'radial-gradient(ellipse 60% 80% at 15% 50%, rgba(244,63,94,0.22) 0%, transparent 78%)'
-                        }}
-                      />
-                      <div
-                        className="animate-player-sheen absolute inset-y-0 -left-1/3 w-1/2"
-                        style={{
-                          background:
-                            'linear-gradient(90deg, transparent 0%, rgba(244,63,94,0.14) 50%, transparent 100%)'
-                        }}
-                      />
-                    </div>
-                    <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <img
                         src={p.photoUrl}
                         alt={p.name}
@@ -2025,7 +1965,7 @@ export function AdminLiveAuctionControl({
                         <span className="text-[10px] text-[#a1b3cb]">{p.role}</span>
                       </div>
                     </div>
-                    <span className="relative z-10 text-rose-400 font-black shrink-0 tabular-nums">
+                    <span className="text-rose-400 font-black shrink-0 tabular-nums">
                       ₹ {p.basePoints}
                     </span>
                   </div>

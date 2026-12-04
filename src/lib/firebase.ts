@@ -9,11 +9,11 @@ import {
   onAuthStateChanged,
   type User 
 } from 'firebase/auth';
-import { 
-  getFirestore, 
+import {
+  getFirestore,
+  initializeFirestore,
   setLogLevel,
-  doc, 
-  getDocFromServer,
+  doc,
   collection,
   onSnapshot,
   setDoc,
@@ -25,7 +25,7 @@ import {
   where,
   orderBy,
   writeBatch,
-  type DocumentData
+  type Firestore
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -34,8 +34,20 @@ const app = initializeApp(firebaseConfig);
 // Suppress transient network offline / reconnect warnings in console
 setLogLevel('error');
 
-// Canonical Firestore initialization as specified in the Firebase skill
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Auto-detect long polling prevents WebChannel stalls when 10-20+ mobile/tablet/projector clients share a network
+function createFirestoreInstance(): Firestore {
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalAutoDetectLongPolling: true },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  }
+}
+
+export const db = createFirestoreInstance();
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
