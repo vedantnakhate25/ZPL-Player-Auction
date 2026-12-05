@@ -432,7 +432,7 @@ function ZPLBroadcastPlayerStageComponent({
                           : 'text-[11px] min-[380px]:text-sm sm:text-base lg:text-base xl:text-xl'
                       } font-black text-white tracking-tight leading-none tabular-nums whitespace-nowrap`}
                     >
-                      ₹ {basePoints}{' '}
+                      {basePoints}{' '}
                       <span className="text-[9px] sm:text-xs text-[#a1b3cb] font-bold">PTS</span>
                     </span>
                   </div>
@@ -466,7 +466,7 @@ function ZPLBroadcastPlayerStageComponent({
                         isSold ? 'text-emerald-400' : isUnsold ? 'text-rose-400' : 'text-[#fff4c2]'
                       }`}
                     >
-                      ₹ {currentBid}{' '}
+                      {currentBid}{' '}
                       <span className="text-[9px] sm:text-xs font-bold text-[#f5d77f] uppercase">
                         PTS
                       </span>
@@ -484,7 +484,7 @@ function ZPLBroadcastPlayerStageComponent({
                       </strong>
                     </span>
                     <span className="text-sm sm:text-base font-black text-emerald-400 uppercase tabular-nums whitespace-nowrap shrink-0">
-                      ₹ {currentBid} PTS
+                      {currentBid} PTS
                     </span>
                   </div>
                 ) : isUnsold ? (
@@ -503,7 +503,7 @@ function ZPLBroadcastPlayerStageComponent({
                       <strong className="text-white font-black">{holdingTeam.name}</strong>
                     </span>
                     <span className="text-sm sm:text-base font-black text-[#f5d77f] uppercase tabular-nums whitespace-nowrap shrink-0">
-                      ₹ {currentBid} PTS
+                      {currentBid} PTS
                     </span>
                   </div>
                 ) : (
@@ -512,7 +512,7 @@ function ZPLBroadcastPlayerStageComponent({
                       Ready For Opening Bid
                     </span>
                     <span className="text-xs sm:text-sm font-black text-[#f5d77f] uppercase tabular-nums whitespace-nowrap shrink-0">
-                      Base: ₹ {basePoints} PTS
+                      Base: {basePoints} PTS
                     </span>
                   </div>
                 )}
@@ -621,7 +621,8 @@ function ZPLBroadcastPlayerStageComponent({
                         Purse Left
                       </span>
                       <span className="text-sm sm:text-base xl:text-lg font-black text-emerald-400 block leading-tight tabular-nums whitespace-nowrap">
-                        ₹ {holdingTeam.remainingPurse?.toLocaleString() ?? 0}
+                        {holdingTeam.remainingPurse?.toLocaleString() ?? 0}{' '}
+                        <span className="text-[10px] text-emerald-300/80 font-bold uppercase">PTS</span>
                       </span>
                     </div>
 
@@ -639,7 +640,8 @@ function ZPLBroadcastPlayerStageComponent({
                         Spent
                       </span>
                       <span className="text-sm sm:text-base xl:text-lg font-black text-[#f5d77f] block leading-tight tabular-nums whitespace-nowrap">
-                        ₹ {(holdingTeam.totalSpent ?? 0).toLocaleString()}
+                        {(holdingTeam.totalSpent ?? 0).toLocaleString()}{' '}
+                        <span className="text-[10px] text-[#f5d77f]/80 font-bold uppercase">PTS</span>
                       </span>
                     </div>
 
@@ -648,7 +650,6 @@ function ZPLBroadcastPlayerStageComponent({
                         {isSold ? 'Final Bid' : 'Active Bid'}
                       </span>
                       <span className="text-sm sm:text-base xl:text-lg font-black text-white block leading-tight tabular-nums whitespace-nowrap">
-                        <span className="text-[#f5d77f] mr-0.5">₹</span>
                         {currentBid}{' '}
                         <span className="text-[10px] text-[#f5d77f] font-black uppercase">PTS</span>
                       </span>
@@ -668,7 +669,7 @@ function ZPLBroadcastPlayerStageComponent({
                 </p>
                 <p className="text-xs sm:text-sm text-[#a1b3cb] font-medium">
                   Base Price:{' '}
-                  <span className="text-[#fff4c2] font-bold tabular-nums">₹ {basePoints} PTS</span>
+                  <span className="text-[#fff4c2] font-bold tabular-nums">{basePoints} PTS</span>
                 </p>
               </div>
             )}
@@ -805,7 +806,6 @@ function ZPLBroadcastPlayerStageComponent({
                         isProjectorMode ? 'text-xl xl:text-2xl' : 'text-2xl'
                       } font-black text-[#fff4c2] tracking-tight leading-none tabular-nums whitespace-nowrap`}
                     >
-                      <span className="text-[#f5d77f] mr-0.5">₹</span>
                       {lastSoldPlayer.points}{' '}
                       <span className="text-xs font-black text-[#f5d77f] uppercase">PTS</span>
                     </div>

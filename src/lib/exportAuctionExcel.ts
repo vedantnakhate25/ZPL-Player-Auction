@@ -83,13 +83,64 @@ export function exportAuctionResultsToExcel(
     0
   );
 
-  // 1. SUMMARY & TEAM STANDINGS SHEET
+  // 1. SOLD PLAYERS SHEET (FIRST SHEET — IMMEDIATELY SHOWS PLAYER -> TEAM -> POINTS)
+  const soldRows: (string | number)[][] = [
+    ['ZPL AUCTION - SOLD PLAYERS REPORT (PLAYER, TEAM & POINTS)'],
+    ['Tournament', auction?.name || 'ZPL Player Auction', 'Exported At', new Date().toLocaleString()],
+    [],
+    [
+      'Sr No',
+      'Player Name',
+      'Role',
+      'Slot / Pool',
+      'Sold To Team',
+      'Sold Points (PTS)',
+      'Base Points (PTS)',
+      'Gain Over Base (PTS)'
+    ]
+  ];
+
+  soldPlayers.forEach((p, idx) => {
+    const finalPrice = p.soldPoints ?? p.basePoints;
+    const teamName =
+      p.soldToTeamName || (p.soldToTeamId ? teamNameById.get(p.soldToTeamId) : '') || 'Assigned Franchise';
+    soldRows.push([
+      idx + 1,
+      p.name,
+      p.role,
+      getSlotText(p),
+      teamName,
+      finalPrice,
+      p.basePoints,
+      Math.max(0, finalPrice - p.basePoints)
+    ]);
+  });
+
+  if (soldPlayers.length > 0) {
+    soldRows.push([]);
+    soldRows.push([
+      '',
+      'TOTAL SOLD',
+      '',
+      '',
+      `${soldPlayers.length} Players`,
+      soldPlayers.reduce((s, p) => s + (p.soldPoints ?? p.basePoints ?? 0), 0),
+      soldPlayers.reduce((s, p) => s + (p.basePoints || 0), 0),
+      ''
+    ]);
+  }
+
+  const wsSold = XLSX.utils.aoa_to_sheet(soldRows);
+  wsSold['!cols'] = autoFitColumns(soldRows);
+  XLSX.utils.book_append_sheet(wb, wsSold, sanitizeSheetName('Sold Players', usedSheetNames));
+
+  // 2. SUMMARY & TEAM STANDINGS SHEET
   const summaryRows: (string | number)[][] = [
-    ['ZPL AUCTION - OFFICIAL RESULT REPORT'],
+    ['ZPL AUCTION - OFFICIAL RESULT SUMMARY'],
     ['Tournament', auction?.name || 'ZPL Player Auction'],
     ['Date', auction?.date || '-'],
     ['Time', auction?.time || '-'],
-    ['Status', (auction?.status || 'live').toUpperCase()],
+    ['Status', (auction?.status || 'completed').toUpperCase()],
     ['Exported At', new Date().toLocaleString()],
     [],
     ['AUCTION OVERVIEW', 'VALUE'],
@@ -110,7 +161,7 @@ export function exportAuctionResultsToExcel(
       'Remaining Purse (PTS)',
       'Players Bought',
       'Highest Buy (PTS)',
-      'Average Price (PTS)'
+      'Average Points (PTS)'
     ]
   ];
 
@@ -139,54 +190,6 @@ export function exportAuctionResultsToExcel(
   const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
   wsSummary['!cols'] = autoFitColumns(summaryRows);
   XLSX.utils.book_append_sheet(wb, wsSummary, sanitizeSheetName('Summary', usedSheetNames));
-
-  // 2. SOLD PLAYERS SHEET
-  const soldRows: (string | number)[][] = [
-    [
-      'Sr No',
-      'Player Name',
-      'Role',
-      'Slot / Pool',
-      'Base Price (PTS)',
-      'Winning Franchise',
-      'Final Sold Price (PTS)',
-      'Bid Gain Over Base (PTS)'
-    ]
-  ];
-
-  soldPlayers.forEach((p, idx) => {
-    const finalPrice = p.soldPoints ?? p.basePoints;
-    const teamName =
-      p.soldToTeamName || (p.soldToTeamId ? teamNameById.get(p.soldToTeamId) : '') || 'Assigned Franchise';
-    soldRows.push([
-      idx + 1,
-      p.name,
-      p.role,
-      getSlotText(p),
-      p.basePoints,
-      teamName,
-      finalPrice,
-      Math.max(0, finalPrice - p.basePoints)
-    ]);
-  });
-
-  if (soldPlayers.length > 0) {
-    soldRows.push([]);
-    soldRows.push([
-      '',
-      'TOTAL SOLD',
-      '',
-      '',
-      soldPlayers.reduce((s, p) => s + (p.basePoints || 0), 0),
-      `${soldPlayers.length} Players`,
-      soldPlayers.reduce((s, p) => s + (p.soldPoints ?? p.basePoints ?? 0), 0),
-      ''
-    ]);
-  }
-
-  const wsSold = XLSX.utils.aoa_to_sheet(soldRows);
-  wsSold['!cols'] = autoFitColumns(soldRows);
-  XLSX.utils.book_append_sheet(wb, wsSold, sanitizeSheetName('Sold Players', usedSheetNames));
 
   // 3. UNSOLD PLAYERS SHEET
   const unsoldRows: (string | number)[][] = [

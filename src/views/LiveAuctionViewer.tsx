@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { onSnapshot, doc, collection, query, where, db } from '../lib/firebase';
+import { onSnapshot, doc, collection, query, where, getDoc, getDocs, db } from '../lib/firebase';
 import type { Auction, AuctionState, Team, Player } from '../types/auction';
 import { TeamPurseBoard } from '../components/TeamPurseBoard';
 import { PreAuctionSlideshow } from '../components/PreAuctionSlideshow';
@@ -20,10 +20,8 @@ import {
   Volume2,
   VolumeX,
   Share2,
-  ArrowLeft,
-  FileSpreadsheet
+  ArrowLeft
 } from 'lucide-react';
-import { exportAuctionResultsToExcel } from '../lib/exportAuctionExcel';
 
 interface LiveAuctionViewerProps {
   auctionId: string;
@@ -74,6 +72,7 @@ export function LiveAuctionViewer({
   const lastEventKeyRef = useRef<string | null>(null);
   const lastBidKeyRef = useRef<string | null>(null);
   const celebrationTimerRef = useRef<number | null>(null);
+  const fetchedPlayerIdsRef = useRef<Set<string>>(new Set());
 
   // Summary counts (memoized for smooth rendering)
   const totalPlayers = players.length;
@@ -194,6 +193,32 @@ export function LiveAuctionViewer({
             const eventKey = `${data.playerStatus}_${data.currentPlayerId}_${data.updatedAt || ''}`;
             if (lastEventKeyRef.current !== eventKey) {
               lastEventKeyRef.current = eventKey;
+
+              // Patch cached players list locally in real time so 50-60 devices never need a heavy players collection listener
+              if (data.currentPlayerId) {
+                const targetId = data.currentPlayerId;
+                setPlayers((prev) =>
+                  prev.map((p) => {
+                    if (p.id !== targetId) return p;
+                    if (data.playerStatus === 'sold') {
+                      return {
+                        ...p,
+                        status: 'sold',
+                        soldPoints: data.currentBidPoints || data.lastSoldPoints || p.basePoints,
+                        soldToTeamId: data.winningTeamId || p.soldToTeamId,
+                        soldToTeamName: data.winningTeamName || data.lastSoldTeamName || p.soldToTeamName,
+                        updatedAt: data.updatedAt || new Date().toISOString()
+                      };
+                    }
+                    return {
+                      ...p,
+                      status: 'unsold',
+                      updatedAt: data.updatedAt || new Date().toISOString()
+                    };
+                  })
+                );
+              }
+
               if (data.playerStatus === 'sold') {
                 setShowCelebration(true);
                 playSoundEffect('sold');
@@ -229,7 +254,7 @@ export function LiveAuctionViewer({
     };
   }, [auctionId, playSoundEffect]);
 
-  // 3. Real-time Subscription to Teams
+  // 3. Real-time Subscription to Teams (small collection, only updates on SOLD)
   useEffect(() => {
     if (!auctionId || typeof auctionId !== 'string') return;
     const teamsQuery = query(collection(db, 'teams'), where('auctionId', '==', auctionId));
@@ -251,27 +276,64 @@ export function LiveAuctionViewer({
     return () => unsubTeams();
   }, [auctionId]);
 
-  // 4. Real-time Subscription to Players
-  useEffect(() => {
+  // 4. One-Time Players Load (eliminates 95%+ Firestore real-time fanout across 50-60 simultaneous devices)
+  const fetchAllPlayers = useCallback(async () => {
     if (!auctionId || typeof auctionId !== 'string') return;
-    const playersQuery = query(collection(db, 'players'), where('auctionId', '==', auctionId));
-    const unsubPlayers = onSnapshot(
-      playersQuery,
-      (snap) => {
-        const playerList: Player[] = [];
-        snap.forEach((d) => {
-          playerList.push({ id: d.id, ...d.data() } as Player);
-        });
-        playerList.sort((a, b) => a.order - b.order);
-        setPlayers(playerList);
-      },
-      (error) => {
-        console.warn('Players live viewer notice:', error);
-      }
-    );
-
-    return () => unsubPlayers();
+    try {
+      const playersQuery = query(collection(db, 'players'), where('auctionId', '==', auctionId));
+      const snap = await getDocs(playersQuery);
+      const playerList: Player[] = [];
+      snap.forEach((d) => {
+        fetchedPlayerIdsRef.current.add(d.id);
+        playerList.push({ id: d.id, ...d.data() } as Player);
+      });
+      playerList.sort((a, b) => a.order - b.order);
+      setPlayers(playerList);
+    } catch (error) {
+      console.warn('Players initial load notice:', error);
+    }
   }, [auctionId]);
+
+  useEffect(() => {
+    fetchedPlayerIdsRef.current.clear();
+    fetchAllPlayers();
+  }, [fetchAllPlayers]);
+
+  // If admin adds a brand-new player mid-auction, fetch only that single player doc on demand
+  useEffect(() => {
+    const activePlayerId = auctionState?.currentPlayerId;
+    if (!activePlayerId) return;
+    if (fetchedPlayerIdsRef.current.has(activePlayerId)) return;
+    fetchedPlayerIdsRef.current.add(activePlayerId);
+
+    let cancelled = false;
+    getDoc(doc(db, 'players', activePlayerId))
+      .then((snap) => {
+        if (cancelled || !snap.exists()) return;
+        const freshPlayer = { id: snap.id, ...snap.data() } as Player;
+        setPlayers((prev) =>
+          prev.some((p) => p.id === freshPlayer.id)
+            ? prev
+            : [...prev, freshPlayer].sort((a, b) => a.order - b.order)
+        );
+      })
+      .catch(() => {
+        fetchedPlayerIdsRef.current.delete(activePlayerId);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [auctionState?.currentPlayerId]);
+
+  // Perform one final players sync when the auction completes so final counts & squads are 100% exact
+  const isCompletedStatus =
+    auctionState?.status === 'completed' || auction?.status === 'completed';
+  useEffect(() => {
+    if (isCompletedStatus) {
+      fetchAllPlayers();
+    }
+  }, [isCompletedStatus, fetchAllPlayers]);
 
   const toggleProjectorMode = () => {
     setIsProjectorMode((prev) => {
@@ -395,7 +457,7 @@ export function LiveAuctionViewer({
 
   return (
     <div
-      className={`relative bg-[#060c16] text-white selection:bg-[#f5d77f] selection:text-[#060c16] flex flex-col justify-between overflow-x-hidden w-full ${
+      className={`relative bg-[#060c16] text-white selection:bg-[#f5d77f] selection:text-[#060c16] flex flex-col justify-between overflow-x-clip w-full ${
         isProjectorMode
           ? 'h-[100dvh] max-h-[100dvh] overflow-hidden p-2 sm:p-2.5 select-none'
           : 'min-h-[100dvh] p-3 sm:p-5 lg:p-6 xl:p-8'
@@ -638,18 +700,6 @@ export function LiveAuctionViewer({
                 Players sold: <strong className="text-[#f5d77f] font-black">{soldCount}</strong> /{' '}
                 {totalPlayers}
               </p>
-              {!isProjectorMode && (
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => exportAuctionResultsToExcel(auction, teams, players)}
-                    className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] text-[#060c16] text-xs sm:text-sm font-black uppercase tracking-wider shadow-lg transition-transform active:scale-[0.98] cursor-pointer whitespace-nowrap"
-                  >
-                    <FileSpreadsheet className="w-4 h-4 stroke-[2.2]" />
-                    <span>Download Excel Results (.xlsx)</span>
-                  </button>
-                </div>
-              )}
             </div>
             <div className={`w-full ${isProjectorMode ? 'flex-1 min-h-0 pt-2 overflow-y-auto' : 'pt-2'}`}>
               <TeamPurseBoard teams={teams} players={players} isProjectorMode={isProjectorMode} />

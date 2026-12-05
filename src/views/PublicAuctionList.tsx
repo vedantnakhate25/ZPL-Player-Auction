@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { db, collection, onSnapshot } from '../lib/firebase';
+import { db, collection, onSnapshot, query, limit } from '../lib/firebase';
 import type { Auction } from '../types/auction';
 import { Calendar, Clock, ArrowRight, Shield, Trophy } from 'lucide-react';
 import { SocialFollowStrip } from '../components/SocialFollowStrip';
@@ -24,7 +24,7 @@ export function PublicAuctionList({
     }, 6000);
 
     const unsub = onSnapshot(
-      collection(db, 'auctions'),
+      query(collection(db, 'auctions'), limit(25)),
       (snap) => {
         const list: Auction[] = [];
         snap.forEach((d) => list.push({ id: d.id, ...d.data() } as Auction));
@@ -55,7 +55,7 @@ export function PublicAuctionList({
   }, []);
 
   return (
-    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 flex flex-col justify-between overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 flex flex-col justify-between overflow-x-clip selection:bg-[#f5d77f] selection:text-[#060c16]">
       <AuctionLiveBackdrop intensity={auctions.some((a) => a.status === 'live') ? 'live' : 'ambient'} />
       <div className="relative z-10 max-w-6xl mx-auto w-full space-y-6 sm:space-y-8">
         <ZPLAuctionStageHero

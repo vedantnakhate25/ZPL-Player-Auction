@@ -602,7 +602,7 @@ export function AdminLiveAuctionControl({
 
     if (team.remainingPurse < newBid) {
       setActionError(
-        `Insufficient purse: ${team.name} has ₹ ${team.remainingPurse} PTS left (bid requires ₹ ${newBid} PTS).`
+        `Insufficient purse: ${team.name} has ${team.remainingPurse} PTS left (bid requires ${newBid} PTS).`
       );
       return;
     }
@@ -642,7 +642,7 @@ export function AdminLiveAuctionControl({
         playerStatus: 'bidding',
         updatedAt: now
       });
-      flashSuccess(`${team.name} leads at ₹ ${newBid} PTS`);
+      flashSuccess(`${team.name} leads at ${newBid} PTS`);
     } catch (err) {
       console.error('Direct team bid failed:', err);
       setActionError('Failed to record bid. Please try again.');
@@ -674,7 +674,7 @@ export function AdminLiveAuctionControl({
     const finalPoints = bidPoints || latestBidRef.current.points;
     if (finalPoints > winningTeam.remainingPurse) {
       setActionError(
-        `Bid of ₹ ${finalPoints} PTS exceeds ${winningTeam.name}'s remaining purse (₹ ${winningTeam.remainingPurse} PTS).`
+        `Bid of ${finalPoints} PTS exceeds ${winningTeam.name}'s remaining purse (${winningTeam.remainingPurse} PTS).`
       );
       return;
     }
@@ -724,7 +724,7 @@ export function AdminLiveAuctionControl({
       setShowCelebration(true);
       if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
       celebrationTimerRef.current = window.setTimeout(() => setShowCelebration(false), 3800);
-      flashSuccess(`${currentPlayer.name} SOLD to ${winningTeam.name} for ₹ ${finalPoints} PTS. Next player arriving automatically...`);
+      flashSuccess(`${currentPlayer.name} SOLD to ${winningTeam.name} for ${finalPoints} PTS. Next player arriving automatically...`);
 
       // Automatically bring the next player on stage right after the 7s Sold popup completes
       clearAutoNextTimer();
@@ -937,7 +937,16 @@ export function AdminLiveAuctionControl({
           setSelectedTeamId('');
           latestBidRef.current = { points: nextUnsold.basePoints, teamId: null };
         } else {
-          flashSuccess('All players in the unsold pool have been processed.');
+          await updateDoc(doc(db, 'auctionState', auctionId), {
+            currentPlayerId: null,
+            playerStatus: 'idle',
+            winningTeamId: null,
+            winningTeamName: null,
+            winningTeamLogo: null,
+            winningTeamRemainingPurse: null,
+            updatedAt: now
+          });
+          flashSuccess('All players in the unsold pool have been processed. Click Finish to end the auction and download the Excel sheet.');
         }
       }
     } catch (err) {
@@ -966,18 +975,38 @@ export function AdminLiveAuctionControl({
     }
   };
 
-  // Finish Auction (atomic batch)
+  // Finish Auction (atomic batch + immediate full Excel export from Admin Panel)
   const handleFinishAuction = async () => {
     clearAutoNextTimer();
     try {
       const now = new Date().toISOString();
       const batch = writeBatch(db);
-      batch.update(doc(db, 'auctionState', auctionId), { status: 'completed', updatedAt: now });
+      batch.update(doc(db, 'auctionState', auctionId), {
+        status: 'completed',
+        currentPlayerId: null,
+        playerStatus: 'idle',
+        winningTeamId: null,
+        winningTeamName: null,
+        winningTeamLogo: null,
+        winningTeamRemainingPurse: null,
+        updatedAt: now
+      });
       batch.update(doc(db, 'auctions', auctionId), { status: 'completed', updatedAt: now });
       await batch.commit();
-      flashSuccess('Auction has been officially completed.');
+
+      try {
+        exportAuctionResultsToExcel(
+          auction ? { ...auction, status: 'completed' } : null,
+          teams,
+          players
+        );
+      } catch (excelErr) {
+        console.warn('Auto Excel download notice:', excelErr);
+      }
+      flashSuccess('Auction completed! Full Excel sheet (sold players, teams & points) downloaded.');
     } catch (err) {
       console.error('Finish auction failed:', err);
+      setActionError('Failed to complete auction. Please try again.');
     }
   };
 
@@ -996,8 +1025,18 @@ export function AdminLiveAuctionControl({
   const currentLiveBidPoints =
     auctionState?.currentBidPoints || bidPoints || currentPlayer?.basePoints || 50;
 
+  const soldPlayersList = players
+    .filter((p) => p.status === 'sold')
+    .sort((a, b) => (b.soldPoints ?? b.basePoints) - (a.soldPoints ?? a.basePoints));
+  const totalPointsSpent = soldPlayersList.reduce(
+    (sum, p) => sum + (p.soldPoints ?? p.basePoints ?? 0),
+    0
+  );
+  const isAuctionCompleted =
+    auctionState?.status === 'completed' || auction?.status === 'completed';
+
   return (
-    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-6 xl:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-6 xl:p-8 overflow-x-clip selection:bg-[#f5d77f] selection:text-[#060c16]">
       <AuctionLiveBackdrop
         intensity={auctionState?.status === 'live' ? 'live' : 'ambient'}
       />
@@ -1187,7 +1226,119 @@ export function AdminLiveAuctionControl({
       <div className="relative z-10 max-w-7xl mx-auto mt-4 sm:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
         {/* LEFT COLUMN: ACTIVE PLAYER & LIVE BID CONTROLS */}
         <div className={`lg:col-span-8 space-y-5 min-w-0 ${mobileTab === 'desk' ? 'block' : 'hidden lg:block'}`}>
-          {auctionState?.status === 'draft' ||
+          {isAuctionCompleted ? (
+            <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/40 p-5 sm:p-7 lg:p-8 space-y-6 shadow-xl">
+              <div className="text-center space-y-2.5 max-w-2xl mx-auto">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-400/45 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+                </div>
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-white">
+                  Auction Completed &mdash; Official Excel Data Ready
+                </h2>
+                <p className="text-xs sm:text-sm text-[#c5d3e8] leading-relaxed">
+                  Download the complete Excel workbook containing every sold player, winning franchise, final points, unsold players, and individual team squad sheets.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+                <div className="rounded-2xl bg-[#060c16] border border-[#162b4a] p-3 sm:p-4 text-center">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#a1b3cb] block">
+                    Sold
+                  </span>
+                  <span className="text-xl sm:text-2xl font-black text-emerald-400 tabular-nums">
+                    {soldPlayersList.length}
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-[#060c16] border border-[#162b4a] p-3 sm:p-4 text-center">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#a1b3cb] block">
+                    Unsold
+                  </span>
+                  <span className="text-xl sm:text-2xl font-black text-rose-400 tabular-nums">
+                    {unsoldPlayers.length}
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-[#060c16] border border-[#162b4a] p-3 sm:p-4 text-center">
+                  <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#a1b3cb] block">
+                    Total Spent
+                  </span>
+                  <span className="text-xl sm:text-2xl font-black text-[#f5d77f] tabular-nums">
+                    {totalPointsSpent.toLocaleString()} PTS
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => exportAuctionResultsToExcel(auction, teams, players)}
+                  className="min-h-[48px] px-6 py-3 rounded-2xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] text-[#060c16] font-black text-sm uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-[0.98] cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-5 h-5 shrink-0" />
+                  <span>Download Full Auction Excel (.xlsx)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onViewResults}
+                  className="min-h-[48px] px-5 py-3 rounded-2xl bg-[#060c16] hover:bg-[#10223d] border border-[#f5d77f]/40 text-[#f5d77f] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Shield className="w-4 h-4 shrink-0" />
+                  <span>Open Full Results Page</span>
+                </button>
+              </div>
+
+              {/* SOLD PLAYERS SUMMARY TABLE (PLAYER -> TEAM -> POINTS) */}
+              <div className="rounded-2xl bg-[#060c16] border border-[#162b4a] overflow-hidden">
+                <div className="px-4 py-3 bg-[#0c1a30] border-b border-[#162b4a] flex items-center justify-between gap-2">
+                  <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#f5d77f]">
+                    Sold Players Summary ({soldPlayersList.length})
+                  </h3>
+                  <span className="text-[11px] font-semibold text-[#a1b3cb]">
+                    Player &bull; Team &bull; Points
+                  </span>
+                </div>
+
+                {soldPlayersList.length === 0 ? (
+                  <p className="p-6 text-center text-xs sm:text-sm text-[#a1b3cb]">
+                    No players were marked sold in this auction.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto max-h-96 overflow-y-auto">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                      <thead className="sticky top-0 bg-[#081220] text-[10px] sm:text-xs font-black uppercase tracking-wider text-[#a1b3cb] border-b border-[#162b4a]">
+                        <tr>
+                          <th className="py-2.5 px-3 sm:px-4">#</th>
+                          <th className="py-2.5 px-3 sm:px-4">Player</th>
+                          <th className="py-2.5 px-3 sm:px-4">Sold To Team</th>
+                          <th className="py-2.5 px-3 sm:px-4 text-right">Points</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#162b4a]/70">
+                        {soldPlayersList.map((p, idx) => (
+                          <tr key={p.id} className="hover:bg-[#0c1a30]/50">
+                            <td className="py-2.5 px-3 sm:px-4 text-[#a1b3cb] font-bold tabular-nums">
+                              {idx + 1}
+                            </td>
+                            <td className="py-2.5 px-3 sm:px-4">
+                              <span className="font-bold text-white block">{p.name}</span>
+                              <span className="text-[10px] sm:text-xs text-[#a1b3cb]">{p.role}</span>
+                            </td>
+                            <td className="py-2.5 px-3 sm:px-4 font-bold text-[#fff4c2]">
+                              {p.soldToTeamName ||
+                                teams.find((t) => t.id === p.soldToTeamId)?.name ||
+                                'Assigned Team'}
+                            </td>
+                            <td className="py-2.5 px-3 sm:px-4 text-right font-black text-emerald-400 tabular-nums whitespace-nowrap">
+                              {(p.soldPoints ?? p.basePoints).toLocaleString()} PTS
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : auctionState?.status === 'draft' ||
           auctionState?.status === 'scheduled' ||
           !auctionState?.currentPlayerId ? (
             <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-5 sm:p-8 lg:p-10 space-y-6 shadow-xl">
@@ -1343,7 +1494,7 @@ export function AdminLiveAuctionControl({
                     </span>{' '}
                     &middot;{' '}
                     <span className="text-[#f5d77f] tabular-nums">
-                      ₹ {auctionState.currentBidPoints} PTS
+                      {auctionState.currentBidPoints} PTS
                     </span>
                   </p>
                 </div>
@@ -1396,7 +1547,7 @@ export function AdminLiveAuctionControl({
                     <p className="text-xs sm:text-sm text-[#c5d3e8] tabular-nums">
                       Base Price:{' '}
                       <strong className="text-[#f5d77f] font-black">
-                        ₹ {currentPlayer.basePoints} PTS
+                        {currentPlayer.basePoints} PTS
                       </strong>
                     </p>
                   </div>
@@ -1449,7 +1600,7 @@ export function AdminLiveAuctionControl({
                           <p className="text-xs text-[#a1b3cb] tabular-nums">
                             Purse Left:{' '}
                             <strong className="text-emerald-400">
-                              ₹ {activeHoldingTeam.remainingPurse}
+                              {activeHoldingTeam.remainingPurse} PTS
                             </strong>{' '}
                             &middot; Squad: {activeHoldingTeam.purchasedPlayerCount || 0}
                           </p>
@@ -1477,7 +1628,7 @@ export function AdminLiveAuctionControl({
                       {activeHoldingTeam ? 'Current Bid' : 'Base Price'}
                     </span>
                     <div className="text-3xl sm:text-4xl font-black text-[#fff4c2] tracking-tight tabular-nums">
-                      ₹ {currentLiveBidPoints}{' '}
+                      {currentLiveBidPoints}{' '}
                       <span className="text-sm font-bold text-[#f5d77f]">PTS</span>
                     </div>
                   </div>
@@ -1534,14 +1685,14 @@ export function AdminLiveAuctionControl({
                                     : 'text-emerald-400'
                                 }`}
                               >
-                                Purse: ₹ {t.remainingPurse} PTS
+                                Purse: {t.remainingPurse} PTS
                               </p>
                             </div>
                           </div>
 
                           {isLeading && (
                             <span className="text-xs font-black text-[#f5d77f] tabular-nums shrink-0">
-                              ₹ {currentLiveBidPoints}
+                              {currentLiveBidPoints} PTS
                             </span>
                           )}
                         </div>
@@ -1554,7 +1705,7 @@ export function AdminLiveAuctionControl({
                               onClick={() => handleDirectTeamBid(t, basePrice)}
                               className="min-h-[42px] px-3 py-2 rounded-xl bg-[#0a1526] hover:bg-[#10223d] active:scale-[0.98] disabled:opacity-40 border border-[#f5d77f]/40 text-[#f5d77f] font-black text-xs transition-transform cursor-pointer tabular-nums"
                             >
-                              Base ₹ {basePrice}
+                              Base {basePrice}
                             </button>
 
                             <button
@@ -1563,7 +1714,7 @@ export function AdminLiveAuctionControl({
                               onClick={() => handleDirectTeamBid(t, nextBidForTeam)}
                               className="min-h-[42px] px-3 py-2 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] active:scale-[0.98] disabled:opacity-40 text-[#060c16] font-black text-xs transition-transform cursor-pointer tabular-nums"
                             >
-                              +5 (₹ {nextBidForTeam})
+                              +5 ({nextBidForTeam})
                             </button>
                           </div>
                         ) : (
@@ -1579,7 +1730,7 @@ export function AdminLiveAuctionControl({
                           >
                             <span className="truncate">{t.name}</span>
                             <span className="px-2 py-0.5 rounded-lg bg-[#060c16] text-[#f5d77f] text-xs font-black shrink-0 ml-2 tabular-nums">
-                              +5 &rarr; ₹ {nextBidForTeam}
+                              +5 &rarr; {nextBidForTeam}
                             </span>
                           </button>
                         )}
@@ -1669,13 +1820,13 @@ export function AdminLiveAuctionControl({
                         if (!selectedTeamId) return;
                         handleUpdateBid(bidPoints, selectedTeamId);
                         flashSuccess(
-                          `Updated bid to ₹ ${bidPoints} PTS for ${selectedWinningTeam?.name || 'Team'}`
+                          `Updated bid to ${bidPoints} PTS for ${selectedWinningTeam?.name || 'Team'}`
                         );
                       }}
                       className="w-full h-11 rounded-xl bg-[#0e1f38] hover:bg-[#152e52] disabled:opacity-40 text-[#f5d77f] font-bold text-xs uppercase tracking-wider border border-[#f5d77f]/35 cursor-pointer"
                     >
                       {selectedWinningTeam
-                        ? `Sync ₹ ${bidPoints} PTS for ${selectedWinningTeam.name}`
+                        ? `Sync ${bidPoints} PTS for ${selectedWinningTeam.name}`
                         : 'Select a Team First'}
                     </button>
                   </div>
@@ -1866,7 +2017,7 @@ export function AdminLiveAuctionControl({
                           : 'text-emerald-400'
                       }`}
                     >
-                      ₹ {t.remainingPurse}
+                      {t.remainingPurse} PTS
                     </span>
                     <span
                       className={`block text-[10px] ${
@@ -1923,7 +2074,7 @@ export function AdminLiveAuctionControl({
                       </div>
                     </div>
                     <span className="text-[#f5d77f] font-bold shrink-0 tabular-nums">
-                      ₹ {p.basePoints}
+                      {p.basePoints} PTS
                     </span>
                   </div>
                 ))}
@@ -1966,7 +2117,7 @@ export function AdminLiveAuctionControl({
                       </div>
                     </div>
                     <span className="text-rose-400 font-black shrink-0 tabular-nums">
-                      ₹ {p.basePoints}
+                      {p.basePoints} PTS
                     </span>
                   </div>
                 ))}

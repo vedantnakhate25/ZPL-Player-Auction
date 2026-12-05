@@ -14,8 +14,9 @@ import {
   handleFirestoreError,
   OperationType
 } from '../lib/firebase';
-import type { Auction, Team } from '../types/auction';
+import type { Auction, Team, Player } from '../types/auction';
 import { createSampleAuction } from '../lib/sampleData';
+import { exportAuctionResultsToExcel } from '../lib/exportAuctionExcel';
 import { AdminPreAuctionPhotoManager } from '../components/AdminPreAuctionPhotoManager';
 import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 import {
@@ -30,6 +31,7 @@ import {
   LogOut,
   Radio,
   FileText,
+  FileSpreadsheet,
   Image as ImageIcon,
   ShieldCheck
 } from 'lucide-react';
@@ -64,7 +66,37 @@ export function AdminDashboard({
   const [teamsForPhotos, setTeamsForPhotos] = useState<Team[]>([]);
   const [auctionToDelete, setAuctionToDelete] = useState<Auction | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [exportingAuctionId, setExportingAuctionId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  const handleDownloadAuctionExcel = async (auc: Auction) => {
+    setExportingAuctionId(auc.id);
+    setFeedback(null);
+    try {
+      const [teamsSnap, playersSnap] = await Promise.all([
+        getDocs(query(collection(db, 'teams'), where('auctionId', '==', auc.id))),
+        getDocs(query(collection(db, 'players'), where('auctionId', '==', auc.id)))
+      ]);
+      const teamList: Team[] = [];
+      teamsSnap.forEach((d) => teamList.push({ id: d.id, ...d.data() } as Team));
+      const playerList: Player[] = [];
+      playersSnap.forEach((d) => playerList.push({ id: d.id, ...d.data() } as Player));
+      exportAuctionResultsToExcel(auc, teamList, playerList);
+      setFeedback({
+        type: 'success',
+        message: `Excel sheet downloaded for "${auc.name}" (all sold players, winning teams & points).`
+      });
+      setTimeout(() => setFeedback(null), 4000);
+    } catch (err: any) {
+      console.error('Excel export failed:', err);
+      setFeedback({
+        type: 'error',
+        message: `Failed to export Excel: ${err?.message || 'Check connection.'}`
+      });
+    } finally {
+      setExportingAuctionId(null);
+    }
+  };
 
   const handleOpenPhotos = async (auc: Auction) => {
     setSelectedAuctionForPhotos(auc);
@@ -210,7 +242,7 @@ export function AdminDashboard({
   };
 
   return (
-    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-clip selection:bg-[#f5d77f] selection:text-[#060c16]">
       <AuctionLiveBackdrop intensity="ambient" />
       <div className="relative z-10 max-w-7xl mx-auto space-y-6 sm:space-y-8">
         {/* FEEDBACK BANNER */}
@@ -437,6 +469,21 @@ export function AdminDashboard({
                     >
                       <FileText className="w-4 h-4 text-[#a1b3cb]" />
                       <span>Results</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={exportingAuctionId === auc.id}
+                      onClick={() => handleDownloadAuctionExcel(auc)}
+                      title="Download full auction results Excel (.xlsx) with players, teams, and points"
+                      className={`min-h-[44px] flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border font-bold text-xs sm:text-sm transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap ${
+                        auc.status === 'completed'
+                          ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-400/60 text-white font-black'
+                          : 'bg-emerald-950/70 hover:bg-emerald-900/80 border-emerald-500/40 text-emerald-300'
+                      }`}
+                    >
+                      <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                      <span>{exportingAuctionId === auc.id ? 'Exporting...' : 'Excel (.xlsx)'}</span>
                     </button>
 
                     <a

@@ -84,7 +84,9 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
     };
   }, [auctionId]);
 
-  const soldPlayers = players.filter((p) => p.status === 'sold');
+  const soldPlayers = players
+    .filter((p) => p.status === 'sold')
+    .sort((a, b) => (b.soldPoints ?? b.basePoints) - (a.soldPoints ?? a.basePoints));
   const unsoldPlayers = players.filter((p) => p.status === 'unsold');
   const totalSpentAcrossAllTeams = teams.reduce((acc, t) => acc + (t.totalSpent || 0), 0);
 
@@ -97,7 +99,7 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
   }
 
   return (
-    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-clip selection:bg-[#f5d77f] selection:text-[#060c16]">
       <AuctionLiveBackdrop intensity="ambient" />
       <div className="relative z-10 max-w-7xl mx-auto space-y-6 sm:space-y-8">
         {/* HEADER */}
@@ -187,6 +189,72 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
           </div>
         </div>
 
+        {/* SOLD PLAYERS MASTER TABLE (PLAYER -> TEAM -> POINTS) */}
+        <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/30 overflow-hidden shadow-md">
+          <div className="px-4 sm:px-6 py-4 bg-[#0c1a30] border-b border-[#f5d77f]/20 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base sm:text-xl font-black text-white">
+                Sold Players ({soldPlayers.length})
+              </h2>
+              <p className="text-xs text-[#a1b3cb]">
+                Player &bull; Winning Team &bull; Final Points (included in Excel export)
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => exportAuctionResultsToExcel(auction, teams, players)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider cursor-pointer whitespace-nowrap"
+            >
+              <FileSpreadsheet className="w-4 h-4 shrink-0" />
+              <span>Export Excel (.xlsx)</span>
+            </button>
+          </div>
+
+          {soldPlayers.length === 0 ? (
+            <p className="p-6 text-center text-xs sm:text-sm text-[#a1b3cb]">
+              No players have been sold yet.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead className="bg-[#081220] text-[10px] sm:text-xs font-black uppercase tracking-wider text-[#a1b3cb] border-b border-[#162b4a]">
+                  <tr>
+                    <th className="py-3 px-3 sm:px-5">#</th>
+                    <th className="py-3 px-3 sm:px-5">Player Name</th>
+                    <th className="py-3 px-3 sm:px-5 hidden sm:table-cell">Role</th>
+                    <th className="py-3 px-3 sm:px-5">Sold To Team</th>
+                    <th className="py-3 px-3 sm:px-5 text-right">Sold Points</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#162b4a]/70">
+                  {soldPlayers.map((p, idx) => (
+                    <tr key={p.id} className="hover:bg-[#0c1a30]/50">
+                      <td className="py-2.5 px-3 sm:px-5 text-[#a1b3cb] font-bold tabular-nums">
+                        {idx + 1}
+                      </td>
+                      <td className="py-2.5 px-3 sm:px-5">
+                        <span className="font-bold text-white block">{p.name}</span>
+                        <span className="text-[10px] text-[#a1b3cb] sm:hidden">{p.role}</span>
+                      </td>
+                      <td className="py-2.5 px-3 sm:px-5 text-[#c5d3e8] hidden sm:table-cell">
+                        {p.role}
+                      </td>
+                      <td className="py-2.5 px-3 sm:px-5 font-bold text-[#fff4c2]">
+                        {p.soldToTeamName ||
+                          teams.find((t) => t.id === p.soldToTeamId)?.name ||
+                          'Assigned Franchise'}
+                      </td>
+                      <td className="py-2.5 px-3 sm:px-5 text-right font-black text-emerald-400 tabular-nums whitespace-nowrap">
+                        {(p.soldPoints ?? p.basePoints).toLocaleString()} PTS
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
         {/* TEAM ROSTERS BREAKDOWN */}
         <div className="space-y-6">
           <h2 className="text-xl font-black text-white flex items-center gap-2.5">
@@ -196,7 +264,13 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {teams.map((team) => {
-              const teamPlayers = players.filter((p) => p.soldToTeamId === team.id);
+              const teamNameNorm = (team.name || '').trim().toLowerCase();
+              const teamPlayers = players.filter(
+                (p) =>
+                  p.status === 'sold' &&
+                  (p.soldToTeamId === team.id ||
+                    (teamNameNorm && (p.soldToTeamName || '').trim().toLowerCase() === teamNameNorm))
+              );
 
               return (
                 <div

@@ -264,7 +264,6 @@ function PlayerDecisionPopupComponent({
 
                 <div className="text-right shrink-0">
                   <div className="text-2xl sm:text-4xl font-black text-[#fff4c2] tracking-tight tabular-nums whitespace-nowrap">
-                    <span className="text-[#f5d77f] mr-0.5">₹</span>
                     {points}{' '}
                     <span className="text-xs sm:text-lg text-[#f5d77f] font-black uppercase">
                       PTS
@@ -302,7 +301,7 @@ function PlayerDecisionPopupComponent({
                     {playerName}
                   </h3>
                   <p className="text-xs font-bold uppercase tracking-wider text-rose-300 tabular-nums">
-                    {playerRole} &middot; Base ₹ {points} PTS
+                    {playerRole} &middot; Base {points} PTS
                   </p>
                 </div>
               </div>

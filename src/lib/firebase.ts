@@ -12,6 +12,8 @@ import {
 import {
   getFirestore,
   initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   setLogLevel,
   doc,
   collection,
@@ -24,6 +26,7 @@ import {
   query,
   where,
   orderBy,
+  limit,
   writeBatch,
   type Firestore
 } from 'firebase/firestore';
@@ -34,16 +37,29 @@ const app = initializeApp(firebaseConfig);
 // Suppress transient network offline / reconnect warnings in console
 setLogLevel('error');
 
-// Auto-detect long polling prevents WebChannel stalls when 10-20+ mobile/tablet/projector clients share a network
+// Persistent local cache + auto-detect long polling lets 50-60+ mobile/tablet/laptop/projector clients stay smooth and avoid redownloading media
 function createFirestoreInstance(): Firestore {
   try {
     return initializeFirestore(
       app,
-      { experimentalAutoDetectLongPolling: true },
+      {
+        experimentalAutoDetectLongPolling: true,
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager()
+        })
+      },
       firebaseConfig.firestoreDatabaseId
     );
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    try {
+      return initializeFirestore(
+        app,
+        { experimentalAutoDetectLongPolling: true },
+        firebaseConfig.firestoreDatabaseId
+      );
+    } catch {
+      return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    }
   }
 }
 
@@ -129,5 +145,6 @@ export {
   query,
   where,
   orderBy,
+  limit,
   writeBatch
 };
