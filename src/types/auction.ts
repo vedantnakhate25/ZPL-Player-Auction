@@ -21,6 +21,7 @@ export interface Auction {
   adminEmail: string;
   scheduledStartTime?: string;
   round?: AuctionRound;
+  maxSquadSize?: number;
   activeSlotNumber?: number | null;
   releasedSlots?: number[];
   preAuctionPhotos?: PreAuctionPhoto[];

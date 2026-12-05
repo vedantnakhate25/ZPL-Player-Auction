@@ -34,6 +34,10 @@ function ZPLBroadcastPlayerStageComponent({
   const playerPhoto = matchedCurrentPlayer?.photoUrl || auctionState?.currentPlayerPhoto || '';
   const basePoints = auctionState?.currentPlayerBasePoints ?? 50;
   const currentBid = auctionState?.currentBidPoints ?? basePoints;
+  const maxSquadSize =
+    typeof auction.maxSquadSize === 'number' && auction.maxSquadSize >= 1
+      ? Math.floor(auction.maxSquadSize)
+      : 15;
   const isBiddingActive = Boolean(auctionState?.winningTeamId) || (auctionState?.currentBidPoints ?? 0) > basePoints;
   const isSold = auctionState?.playerStatus === 'sold';
   const isUnsold = auctionState?.playerStatus === 'unsold';
@@ -631,7 +635,7 @@ function ZPLBroadcastPlayerStageComponent({
                         Squad
                       </span>
                       <span className="text-sm sm:text-base xl:text-lg font-black text-white block leading-tight tabular-nums whitespace-nowrap">
-                        {holdingTeam.purchasedPlayerCount ?? 0} / 15
+                        {holdingTeam.purchasedPlayerCount ?? 0} / {maxSquadSize}
                       </span>
                     </div>
 

@@ -135,16 +135,23 @@ export function exportAuctionResultsToExcel(
   XLSX.utils.book_append_sheet(wb, wsSold, sanitizeSheetName('Sold Players', usedSheetNames));
 
   // 2. SUMMARY & TEAM STANDINGS SHEET
+  const maxSquadSize =
+    typeof auction?.maxSquadSize === 'number' && auction.maxSquadSize >= 1
+      ? Math.floor(auction.maxSquadSize)
+      : 15;
+
   const summaryRows: (string | number)[][] = [
     ['ZPL AUCTION - OFFICIAL RESULT SUMMARY'],
     ['Tournament', auction?.name || 'ZPL Player Auction'],
     ['Date', auction?.date || '-'],
     ['Time', auction?.time || '-'],
     ['Status', (auction?.status || 'completed').toUpperCase()],
+    ['Max Squad Size per Team', maxSquadSize],
     ['Exported At', new Date().toLocaleString()],
     [],
     ['AUCTION OVERVIEW', 'VALUE'],
     ['Total Franchises', teams.length],
+    ['Max Squad Size per Team', maxSquadSize],
     ['Total Players Registered', players.length],
     ['Players Sold', soldPlayers.length],
     ['Players Unsold', unsoldPlayers.length],
@@ -160,6 +167,7 @@ export function exportAuctionResultsToExcel(
       'Total Spent (PTS)',
       'Remaining Purse (PTS)',
       'Players Bought',
+      'Max Squad Size',
       'Highest Buy (PTS)',
       'Average Points (PTS)'
     ]
@@ -182,6 +190,7 @@ export function exportAuctionResultsToExcel(
       spent,
       remainingPurse,
       count,
+      maxSquadSize,
       highestBuy,
       avgPrice
     ]);

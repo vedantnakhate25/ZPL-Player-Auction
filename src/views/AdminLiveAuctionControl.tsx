@@ -101,6 +101,8 @@ export function AdminLiveAuctionControl({
   const [showPreAuctionPhotoManager, setShowPreAuctionPhotoManager] = useState(false);
   const [mobileTab, setMobileTab] = useState<'desk' | 'teams' | 'queue'>('desk');
   const [showManualAdjuster, setShowManualAdjuster] = useState(false);
+  const [squadSizeDraft, setSquadSizeDraft] = useState<number>(15);
+  const [savingSquadSize, setSavingSquadSize] = useState(false);
 
   // Refs for zero-lag rapid-fire bidding and clean toast timers
   const latestBidRef = useRef<{ points: number; teamId: string | null }>({
@@ -143,7 +145,11 @@ export function AdminLiveAuctionControl({
       doc(db, 'auctions', auctionId),
       (snap) => {
         if (snap.exists()) {
-          setAuction({ id: snap.id, ...snap.data() } as Auction);
+          const data = { id: snap.id, ...snap.data() } as Auction;
+          setAuction(data);
+          if (typeof data.maxSquadSize === 'number' && data.maxSquadSize >= 1) {
+            setSquadSizeDraft(Math.floor(data.maxSquadSize));
+          }
         }
         setLoading(false);
       },
@@ -587,6 +593,17 @@ export function AdminLiveAuctionControl({
       return;
     }
 
+    const activeMaxSquadSize =
+      typeof auction?.maxSquadSize === 'number' && auction.maxSquadSize >= 1
+        ? Math.floor(auction.maxSquadSize)
+        : 15;
+    if ((team.purchasedPlayerCount || 0) >= activeMaxSquadSize) {
+      setActionError(
+        `Squad full: ${team.name} already has ${team.purchasedPlayerCount || 0}/${activeMaxSquadSize} players.`
+      );
+      return;
+    }
+
     const basePrice = currentPlayer.basePoints || 50;
     const hasExistingBidder = Boolean(latestBidRef.current.teamId || auctionState.winningTeamId);
     const latestPrice = hasExistingBidder
@@ -668,6 +685,17 @@ export function AdminLiveAuctionControl({
     const winningTeam = teams.find((t) => t.id === winningId);
     if (!winningTeam) {
       setActionError('Invalid winning team selected.');
+      return;
+    }
+
+    const activeMaxSquadSize =
+      typeof auction?.maxSquadSize === 'number' && auction.maxSquadSize >= 1
+        ? Math.floor(auction.maxSquadSize)
+        : 15;
+    if ((winningTeam.purchasedPlayerCount || 0) >= activeMaxSquadSize) {
+      setActionError(
+        `${winningTeam.name} has reached the maximum squad size (${activeMaxSquadSize} players).`
+      );
       return;
     }
 
@@ -1010,6 +1038,26 @@ export function AdminLiveAuctionControl({
     }
   };
 
+  // Save admin-decided squad size per team live
+  const handleSaveSquadSize = async () => {
+    const parsed = Math.max(1, Math.min(50, Math.floor(Number(squadSizeDraft) || 15)));
+    setSquadSizeDraft(parsed);
+    setSavingSquadSize(true);
+    setActionError(null);
+    try {
+      await updateDoc(doc(db, 'auctions', auctionId), {
+        maxSquadSize: parsed,
+        updatedAt: new Date().toISOString()
+      });
+      flashSuccess(`Squad size updated to ${parsed} players per team.`);
+    } catch (err) {
+      console.error('Failed to update squad size:', err);
+      setActionError('Failed to update squad size. Please try again.');
+    } finally {
+      setSavingSquadSize(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#060c16] flex items-center justify-center text-white">
@@ -1032,6 +1080,10 @@ export function AdminLiveAuctionControl({
     (sum, p) => sum + (p.soldPoints ?? p.basePoints ?? 0),
     0
   );
+  const maxSquadSize =
+    typeof auction?.maxSquadSize === 'number' && auction.maxSquadSize >= 1
+      ? Math.floor(auction.maxSquadSize)
+      : 15;
   const isAuctionCompleted =
     auctionState?.status === 'completed' || auction?.status === 'completed';
 
@@ -1602,7 +1654,7 @@ export function AdminLiveAuctionControl({
                             <strong className="text-emerald-400">
                               {activeHoldingTeam.remainingPurse} PTS
                             </strong>{' '}
-                            &middot; Squad: {activeHoldingTeam.purchasedPlayerCount || 0}
+                            &middot; Squad: {activeHoldingTeam.purchasedPlayerCount || 0} / {maxSquadSize}
                           </p>
                         </div>
                       </>
@@ -1651,8 +1703,10 @@ export function AdminLiveAuctionControl({
                     const basePrice = currentPlayer?.basePoints || 50;
                     const hasBidder = Boolean(auctionState.winningTeamId);
                     const nextBidForTeam = hasBidder ? currentLiveBidPoints + 5 : basePrice + 5;
-                    const hasEnoughPurseForNext = t.remainingPurse >= nextBidForTeam;
-                    const hasEnoughPurseForBase = t.remainingPurse >= basePrice;
+                    const teamCount = t.purchasedPlayerCount || 0;
+                    const isSquadFull = teamCount >= maxSquadSize;
+                    const hasEnoughPurseForNext = !isSquadFull && t.remainingPurse >= nextBidForTeam;
+                    const hasEnoughPurseForBase = !isSquadFull && t.remainingPurse >= basePrice;
                     const isPaused = auctionState.status === 'paused';
 
                     return (
@@ -1661,6 +1715,8 @@ export function AdminLiveAuctionControl({
                         className={`p-3.5 rounded-2xl border transition-colors flex flex-col justify-between gap-2.5 ${
                           isLeading
                             ? 'bg-[#0e1e36] border-2 border-[#f5d77f]'
+                            : isSquadFull
+                            ? 'bg-[#060c16]/55 border-rose-500/35 opacity-60'
                             : hasEnoughPurseForNext
                             ? 'bg-[#060c16] border-[#162b4a] hover:border-[#f5d77f]/50'
                             : 'bg-[#060c16]/60 border-[#162b4a]/60 opacity-45'
@@ -1680,24 +1736,32 @@ export function AdminLiveAuctionControl({
                               <h5 className="text-sm font-black text-white truncate">{t.name}</h5>
                               <p
                                 className={`text-[11px] font-bold tabular-nums ${
-                                  t.remainingPurse < nextBidForTeam
+                                  isSquadFull || t.remainingPurse < nextBidForTeam
                                     ? 'text-rose-400'
                                     : 'text-emerald-400'
                                 }`}
                               >
-                                Purse: {t.remainingPurse} PTS
+                                Purse: {t.remainingPurse} PTS &middot; Squad: {teamCount}/{maxSquadSize}
                               </p>
                             </div>
                           </div>
 
-                          {isLeading && (
+                          {isLeading ? (
                             <span className="text-xs font-black text-[#f5d77f] tabular-nums shrink-0">
                               {currentLiveBidPoints} PTS
                             </span>
-                          )}
+                          ) : isSquadFull ? (
+                            <span className="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-[10px] font-black uppercase text-rose-300 shrink-0">
+                              Full
+                            </span>
+                          ) : null}
                         </div>
 
-                        {!hasBidder ? (
+                        {isSquadFull ? (
+                          <div className="w-full min-h-[42px] px-3 py-2 rounded-xl bg-rose-950/40 border border-rose-500/35 text-rose-300 font-black text-xs flex items-center justify-center uppercase tracking-wider">
+                            Squad Full ({teamCount}/{maxSquadSize})
+                          </div>
+                        ) : !hasBidder ? (
                           <div className="grid grid-cols-2 gap-2">
                             <button
                               type="button"
@@ -1988,47 +2052,88 @@ export function AdminLiveAuctionControl({
               </span>
             </div>
 
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-              {teams.map((t) => (
-                <div
-                  key={t.id}
-                  className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border text-xs ${
-                    t.id === selectedTeamId
-                      ? 'bg-[#f5d77f] text-[#060c16] border-[#fff4c2] font-bold'
-                      : 'bg-[#060c16] border-[#162b4a] text-white'
-                  }`}
+            {/* ADMIN LIVE SQUAD SIZE CONTROL */}
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#060c16] border border-[#162b4a]">
+              <div className="min-w-0">
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#f5d77f] block">
+                  Squad Size
+                </span>
+                <span className="text-[11px] text-[#a1b3cb] tabular-nums">
+                  Max {maxSquadSize} / team
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={squadSizeDraft}
+                  onChange={(e) =>
+                    setSquadSizeDraft(Math.max(1, Math.min(50, Number(e.target.value) || 1)))
+                  }
+                  aria-label="Max squad size per team"
+                  className="w-13 h-8 px-1.5 rounded-lg bg-[#0a1526] border border-[#162b4a] text-center text-white font-black text-xs focus:outline-none focus:border-[#f5d77f] tabular-nums"
+                />
+                <button
+                  type="button"
+                  disabled={savingSquadSize || squadSizeDraft === maxSquadSize}
+                  onClick={handleSaveSquadSize}
+                  className="h-8 px-2.5 rounded-lg bg-[#f5d77f] hover:bg-[#fff4c2] disabled:opacity-40 text-[#060c16] font-black text-[11px] uppercase cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                      src={t.logoUrl}
-                      alt={t.name}
-                      referrerPolicy="no-referrer"
-                      className="w-6 h-6 rounded-full object-cover border border-[#f5d77f]/35 bg-[#0a1526] shrink-0"
-                    />
-                    <span className="font-bold truncate">{t.name}</span>
+                  {savingSquadSize ? '...' : 'Set'}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              {teams.map((t) => {
+                const count = t.purchasedPlayerCount || 0;
+                const isFull = count >= maxSquadSize;
+                return (
+                  <div
+                    key={t.id}
+                    className={`flex items-center justify-between gap-2 p-2.5 rounded-xl border text-xs ${
+                      t.id === selectedTeamId
+                        ? 'bg-[#f5d77f] text-[#060c16] border-[#fff4c2] font-bold'
+                        : 'bg-[#060c16] border-[#162b4a] text-white'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={t.logoUrl}
+                        alt={t.name}
+                        referrerPolicy="no-referrer"
+                        className="w-6 h-6 rounded-full object-cover border border-[#f5d77f]/35 bg-[#0a1526] shrink-0"
+                      />
+                      <span className="font-bold truncate">{t.name}</span>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <span
+                        className={`font-black ${
+                          t.id === selectedTeamId
+                            ? 'text-[#060c16]'
+                            : t.remainingPurse < 100
+                            ? 'text-rose-400'
+                            : 'text-emerald-400'
+                        }`}
+                      >
+                        {t.remainingPurse} PTS
+                      </span>
+                      <span
+                        className={`block text-[10px] ${
+                          t.id === selectedTeamId
+                            ? 'text-[#060c16]/75 font-bold'
+                            : isFull
+                            ? 'text-rose-400 font-black'
+                            : 'text-[#a1b3cb]'
+                        }`}
+                      >
+                        {count} / {maxSquadSize} players{isFull ? ' · FULL' : ''}
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-right shrink-0 tabular-nums">
-                    <span
-                      className={`font-black ${
-                        t.id === selectedTeamId
-                          ? 'text-[#060c16]'
-                          : t.remainingPurse < 100
-                          ? 'text-rose-400'
-                          : 'text-emerald-400'
-                      }`}
-                    >
-                      {t.remainingPurse} PTS
-                    </span>
-                    <span
-                      className={`block text-[10px] ${
-                        t.id === selectedTeamId ? 'text-[#060c16]/75 font-bold' : 'text-[#a1b3cb]'
-                      }`}
-                    >
-                      {t.purchasedPlayerCount || 0} players
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 

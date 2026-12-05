@@ -92,6 +92,7 @@ export async function createSampleAuction(adminUid: string, adminEmail: string):
       adminUid,
       adminEmail,
       round: 'regular',
+      maxSquadSize: 15,
       preAuctionPhotos: [
         {
           id: 'sample-champion-2025',

@@ -89,6 +89,10 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
     .sort((a, b) => (b.soldPoints ?? b.basePoints) - (a.soldPoints ?? a.basePoints));
   const unsoldPlayers = players.filter((p) => p.status === 'unsold');
   const totalSpentAcrossAllTeams = teams.reduce((acc, t) => acc + (t.totalSpent || 0), 0);
+  const maxSquadSize =
+    typeof auction?.maxSquadSize === 'number' && auction.maxSquadSize >= 1
+      ? Math.floor(auction.maxSquadSize)
+      : 15;
 
   if (loading) {
     return (
@@ -291,7 +295,11 @@ export function AdminAuctionResults({ auctionId, onBack }: AdminAuctionResultsPr
                           {team.name}
                         </h3>
                         <p className="text-xs text-white/70 tabular-nums">
-                          Purchased: <strong className="text-[#f5d77f]">{teamPlayers.length}</strong> players
+                          Squad:{' '}
+                          <strong className="text-[#f5d77f]">
+                            {teamPlayers.length} / {maxSquadSize}
+                          </strong>{' '}
+                          players
                         </p>
                       </div>
                     </div>

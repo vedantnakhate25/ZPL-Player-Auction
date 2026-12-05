@@ -8,7 +8,7 @@ import {
   CalendarCheck,
   AlertCircle,
   ChevronLeft,
-  Sparkles
+  Users
 } from 'lucide-react';
 import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 
@@ -28,6 +28,7 @@ export function AdminCreateAuction({
   const [name, setName] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [time, setTime] = useState('19:00');
+  const [maxSquadSize, setMaxSquadSize] = useState<number>(15);
   const [mode, setMode] = useState<'immediate' | 'schedule'>('immediate');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +41,11 @@ export function AdminCreateAuction({
     }
     if (!date || !time) {
       setError('Please specify both date and time.');
+      return;
+    }
+    const parsedSquadSize = Math.floor(Number(maxSquadSize));
+    if (!Number.isFinite(parsedSquadSize) || parsedSquadSize < 1 || parsedSquadSize > 50) {
+      setError('Squad size must be between 1 and 50 players per team.');
       return;
     }
 
@@ -62,6 +68,7 @@ export function AdminCreateAuction({
         adminEmail,
         scheduledStartTime: `${date}T${time}:00`,
         round: 'regular',
+        maxSquadSize: parsedSquadSize,
         createdAt: now,
         updatedAt: now
       };
@@ -95,7 +102,7 @@ export function AdminCreateAuction({
   };
 
   return (
-    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 flex items-center justify-center overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-4 sm:p-6 lg:p-8 flex items-center justify-center overflow-x-clip selection:bg-[#f5d77f] selection:text-[#060c16]">
       <AuctionLiveBackdrop intensity="ambient" />
       <div className="relative z-10 w-full max-w-xl">
         <div className="mb-6 flex items-center gap-3">
@@ -177,6 +184,55 @@ export function AdminCreateAuction({
                   />
                 </div>
               </div>
+            </div>
+
+            {/* ADMIN-DEFINED SQUAD SIZE PER TEAM */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="create-squad-size"
+                  className="block text-xs font-bold uppercase tracking-wider text-[#c5d3e8]"
+                >
+                  Squad Size per Team (Admin Controlled):
+                </label>
+                <span className="text-[11px] font-bold text-[#f5d77f] tabular-nums">
+                  Max {maxSquadSize || 1} Players / Team
+                </span>
+              </div>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div className="relative flex-1">
+                  <Users className="w-4 h-4 text-[#f5d77f] absolute left-3.5 top-3" />
+                  <input
+                    id="create-squad-size"
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={maxSquadSize}
+                    onChange={(e) => setMaxSquadSize(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                    required
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#060c16] border border-[#13243f] text-white font-bold focus:outline-none focus:border-[#f5d77f] focus:ring-1 focus:ring-[#f5d77f] text-sm tabular-nums"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {[11, 12, 15, 18].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setMaxSquadSize(preset)}
+                      className={`h-10 px-3 rounded-xl text-xs font-black border transition-colors cursor-pointer tabular-nums ${
+                        maxSquadSize === preset
+                          ? 'bg-[#f5d77f] text-[#060c16] border-[#fff4c2]'
+                          : 'bg-[#060c16] text-[#c5d3e8] border-[#13243f] hover:border-[#f5d77f]/50'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="text-[11px] text-[#a1b3cb]">
+                Teams cannot exceed this player limit during the auction. You can change it anytime from Manage Teams or the Live Control Desk.
+              </p>
             </div>
 
             {/* TWO OPTIONS: START IMMEDIATELY OR SCHEDULE */}

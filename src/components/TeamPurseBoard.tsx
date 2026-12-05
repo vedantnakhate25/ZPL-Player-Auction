@@ -14,6 +14,7 @@ import {
 interface TeamPurseBoardProps {
   teams: Team[];
   players?: Player[];
+  maxSquadSize?: number;
   activeWinningTeamId?: string | null;
   isProjectorMode?: boolean;
 }
@@ -21,9 +22,14 @@ interface TeamPurseBoardProps {
 function TeamPurseBoardComponent({
   teams,
   players = [],
+  maxSquadSize,
   activeWinningTeamId,
   isProjectorMode = false
 }: TeamPurseBoardProps) {
+  const effectiveMaxSquadSize =
+    typeof maxSquadSize === 'number' && maxSquadSize >= 1
+      ? Math.floor(maxSquadSize)
+      : 15;
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
 
   // Close modal on Escape key and prevent background scroll
@@ -225,11 +231,15 @@ function TeamPurseBoardComponent({
                       <Coins className={`w-3 h-3 ${isWinning ? 'text-[#060c16]' : 'text-[#f5d77f]'}`} />
                       Purse: {team.purse}
                     </span>
-                    <span className={`flex items-center gap-1 font-bold ${
-                      isWinning ? 'text-[#060c16]' : 'text-zinc-300 group-hover:text-white'
+                    <span className={`flex items-center gap-1 font-bold tabular-nums ${
+                      isWinning
+                        ? 'text-[#060c16]'
+                        : teamBoughtCount >= effectiveMaxSquadSize
+                        ? 'text-emerald-400'
+                        : 'text-zinc-300 group-hover:text-white'
                     }`}>
                       <Users className="w-3.5 h-3.5" />
-                      Bought: {teamBoughtCount}
+                      Squad: {teamBoughtCount}/{effectiveMaxSquadSize}
                       <ChevronRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                     </span>
                   </div>
@@ -310,12 +320,12 @@ function TeamPurseBoardComponent({
                   <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Players Bought</span>
                 </div>
-                <div className="text-2xl sm:text-3xl font-black text-emerald-400">
+                <div className="text-2xl sm:text-3xl font-black text-emerald-400 tabular-nums">
                   {sortedBoughtPlayers.length > 0
                     ? sortedBoughtPlayers.length
                     : (selectedTeam.purchasedPlayerCount || 0)}{' '}
                   <span className="text-xs font-bold text-[#a1b3cb]">
-                    {sortedBoughtPlayers.length === 1 ? 'Player' : 'Players'}
+                    / {effectiveMaxSquadSize} Players
                   </span>
                 </div>
                 <p className="text-[11px] text-[#a1b3cb]">

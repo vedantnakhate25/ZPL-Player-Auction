@@ -12,6 +12,7 @@
         "status": { "type": "string", "enum": ["draft", "scheduled", "live", "paused", "completed"] },
         "adminUid": { "type": "string" },
         "adminEmail": { "type": "string" },
+        "maxSquadSize": { "type": "number", "description": "Maximum squad size per team decided by the admin" },
         "preAuctionPhotos": { "type": "array", "description": "Continuous showcase photos rotating before auction starts" },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }

@@ -55,6 +55,54 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [imageCompressing, setImageCompressing] = useState(false);
+  const [maxSquadSize, setMaxSquadSize] = useState<number>(15);
+  const [squadSizeDraft, setSquadSizeDraft] = useState<number>(15);
+  const [savingSquadSize, setSavingSquadSize] = useState(false);
+  const [squadSaveNotice, setSquadSaveNotice] = useState<string | null>(null);
+
+  // Real-time subscription to auction maxSquadSize
+  useEffect(() => {
+    if (!auctionId) return;
+    const unsubAuction = onSnapshot(
+      doc(db, 'auctions', auctionId),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          const size =
+            typeof data.maxSquadSize === 'number' && data.maxSquadSize >= 1
+              ? Math.floor(data.maxSquadSize)
+              : 15;
+          setMaxSquadSize(size);
+          setSquadSizeDraft(size);
+        }
+      },
+      (err) => {
+        console.warn('Auction squad size sync notice:', err);
+      }
+    );
+    return () => unsubAuction();
+  }, [auctionId]);
+
+  const handleSaveSquadSize = async () => {
+    const parsed = Math.max(1, Math.min(50, Math.floor(Number(squadSizeDraft) || 15)));
+    setSquadSizeDraft(parsed);
+    setSavingSquadSize(true);
+    setSquadSaveNotice(null);
+    try {
+      await updateDoc(doc(db, 'auctions', auctionId), {
+        maxSquadSize: parsed,
+        updatedAt: new Date().toISOString()
+      });
+      setMaxSquadSize(parsed);
+      setSquadSaveNotice(`Squad size updated to ${parsed} players per team.`);
+      window.setTimeout(() => setSquadSaveNotice(null), 3000);
+    } catch (err) {
+      console.error('Failed to update squad size:', err);
+      setSquadSaveNotice('Failed to update squad size. Please retry.');
+    } finally {
+      setSavingSquadSize(false);
+    }
+  };
 
   // Real-time subscription to teams
   // Real-time query with fail-safe timeout so loading never hangs
@@ -227,7 +275,7 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
   };
 
   return (
-    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-hidden selection:bg-[#f5d77f] selection:text-[#060c16]">
+    <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-8 overflow-x-clip selection:bg-[#f5d77f] selection:text-[#060c16]">
       <AuctionLiveBackdrop intensity="ambient" />
       <div className="relative z-10 max-w-7xl mx-auto space-y-6">
         {/* HEADER */}
@@ -263,6 +311,68 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
             <Plus className="w-4 h-4 stroke-[3] shrink-0" />
             <span>Add New Team</span>
           </button>
+        </div>
+
+        {/* ADMIN SQUAD SIZE CONFIGURATION BAR */}
+        <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/30 p-4 sm:p-5 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#f5d77f]/15 border border-[#f5d77f]/40 flex items-center justify-center text-[#f5d77f] shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-black text-white">
+                Squad Size Limit: <span className="text-[#f5d77f] tabular-nums">{maxSquadSize} Players / Team</span>
+              </h2>
+              <p className="text-xs text-[#a1b3cb]">
+                Decided by Admin &mdash; applies live to all teams, public viewer, projector mode, and Excel report.
+              </p>
+              {squadSaveNotice && (
+                <p className="text-xs font-bold text-emerald-400 mt-1">{squadSaveNotice}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="inline-flex items-center rounded-xl bg-[#060c16] border border-[#162b4a] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setSquadSizeDraft((v) => Math.max(1, v - 1))}
+                className="h-10 w-9 text-[#f5d77f] hover:bg-[#0e1f38] font-black text-base cursor-pointer"
+                aria-label="Decrease squad size"
+              >
+                &minus;
+              </button>
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={squadSizeDraft}
+                onChange={(e) =>
+                  setSquadSizeDraft(Math.max(1, Math.min(50, Number(e.target.value) || 1)))
+                }
+                aria-label="Squad size per team"
+                className="w-14 h-10 bg-transparent text-center text-white font-black text-sm focus:outline-none tabular-nums"
+              />
+              <button
+                type="button"
+                onClick={() => setSquadSizeDraft((v) => Math.min(50, v + 1))}
+                className="h-10 w-9 text-[#f5d77f] hover:bg-[#0e1f38] font-black text-base cursor-pointer"
+                aria-label="Increase squad size"
+              >
+                +
+              </button>
+            </div>
+
+            <button
+              type="button"
+              disabled={savingSquadSize || squadSizeDraft === maxSquadSize}
+              onClick={handleSaveSquadSize}
+              className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] disabled:opacity-45 text-[#060c16] font-black text-xs uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Check className="w-4 h-4 stroke-[3]" />
+              <span>{savingSquadSize ? 'Saving...' : 'Save Size'}</span>
+            </button>
+          </div>
         </div>
 
         {/* TEAMS LIST */}
@@ -304,7 +414,11 @@ export function AdminManageTeams({ auctionId, auctionName, onBack }: AdminManage
                     <div className="min-w-0">
                       <h3 className="font-black text-white text-base sm:text-lg truncate">{t.name}</h3>
                       <p className="text-xs text-zinc-400 tabular-nums">
-                        Squad: <strong className="text-amber-400 font-bold">{t.purchasedPlayerCount || 0}</strong> players
+                        Squad:{' '}
+                        <strong className="text-amber-400 font-bold">
+                          {t.purchasedPlayerCount || 0} / {maxSquadSize}
+                        </strong>{' '}
+                        players
                       </p>
                     </div>
                   </div>

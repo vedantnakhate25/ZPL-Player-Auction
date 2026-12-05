@@ -702,7 +702,12 @@ export function LiveAuctionViewer({
               </p>
             </div>
             <div className={`w-full ${isProjectorMode ? 'flex-1 min-h-0 pt-2 overflow-y-auto' : 'pt-2'}`}>
-              <TeamPurseBoard teams={teams} players={players} isProjectorMode={isProjectorMode} />
+              <TeamPurseBoard
+                teams={teams}
+                players={players}
+                maxSquadSize={auction.maxSquadSize}
+                isProjectorMode={isProjectorMode}
+              />
             </div>
           </div>
         ) : auctionState?.status === 'scheduled' ||
@@ -723,7 +728,12 @@ export function LiveAuctionViewer({
                 <PreAuctionSlideshow auction={auction} teams={teams} isProjectorMode={true} />
               ) : (
                 <div className="w-full h-full flex-1 min-h-0 rounded-3xl bg-[#0a1526]/95 border border-[#f5d77f]/30 p-4 sm:p-5 overflow-y-auto">
-                  <TeamPurseBoard teams={teams} players={players} isProjectorMode={true} />
+                  <TeamPurseBoard
+                    teams={teams}
+                    players={players}
+                    maxSquadSize={auction.maxSquadSize}
+                    isProjectorMode={true}
+                  />
                 </div>
               )}
             </div>
@@ -731,7 +741,12 @@ export function LiveAuctionViewer({
             <div className="w-full space-y-5 sm:space-y-6">
               <PreAuctionSlideshow auction={auction} teams={teams} isProjectorMode={false} />
               <div className="rounded-3xl bg-[#0a1526]/95 border border-[#f5d77f]/30 p-4 sm:p-6 shadow-xl">
-                <TeamPurseBoard teams={teams} players={players} isProjectorMode={false} />
+                <TeamPurseBoard
+                  teams={teams}
+                  players={players}
+                  maxSquadSize={auction.maxSquadSize}
+                  isProjectorMode={false}
+                />
               </div>
             </div>
           )
@@ -747,7 +762,12 @@ export function LiveAuctionViewer({
                 </span>
               </div>
               <div className="w-full flex-1 min-h-0 rounded-3xl bg-[#0a1526]/95 border border-[#f5d77f]/30 p-4 sm:p-5 overflow-y-auto">
-                <TeamPurseBoard teams={teams} players={players} isProjectorMode={true} />
+                <TeamPurseBoard
+                  teams={teams}
+                  players={players}
+                  maxSquadSize={auction.maxSquadSize}
+                  isProjectorMode={true}
+                />
               </div>
             </div>
           ) : (
@@ -766,7 +786,12 @@ export function LiveAuctionViewer({
                 </p>
               </div>
               <div className="rounded-3xl bg-[#0a1526]/95 border border-[#f5d77f]/30 p-4 sm:p-6 shadow-xl">
-                <TeamPurseBoard teams={teams} players={players} isProjectorMode={false} />
+                <TeamPurseBoard
+                  teams={teams}
+                  players={players}
+                  maxSquadSize={auction.maxSquadSize}
+                  isProjectorMode={false}
+                />
               </div>
             </div>
           )
@@ -789,6 +814,7 @@ export function LiveAuctionViewer({
                 <TeamPurseBoard
                   teams={teams}
                   players={players}
+                  maxSquadSize={auction.maxSquadSize}
                   activeWinningTeamId={auctionState?.winningTeamId || undefined}
                   isProjectorMode={false}
                 />
