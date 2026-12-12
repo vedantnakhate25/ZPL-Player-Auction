@@ -38,7 +38,9 @@ import {
   Gavel,
   FileSpreadsheet,
   Layers,
-  RotateCcw
+  RotateCcw,
+  Lock,
+  Unlock
 } from 'lucide-react';
 
 interface AdminLiveAuctionControlProps {
@@ -297,9 +299,75 @@ export function AdminLiveAuctionControl({
     auctionState?.round
   ]);
 
-  // Admin releases a specific slot (works to start auction with ANY chosen slot, e.g. Slot 3 first, or release next slot mid-auction)
+  // Unlock & Start Auction — enables slot releases, player releases, bidding, and all live controls
+  const handleStartAuction = async () => {
+    if (!auction) return;
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      const now = new Date().toISOString();
+      const startStatePayload: Partial<AuctionState> = {
+        id: auctionId,
+        auctionId,
+        auctionName: auction.name,
+        status: 'live',
+        round: 'regular',
+        activeSlotNumber: null,
+        activeSlotName: null,
+        slotReleaseStatus: 'awaiting_slot',
+        currentPlayerId: null,
+        playerStatus: 'idle',
+        currentBidPoints: 0,
+        winningTeamId: null,
+        winningTeamName: null,
+        winningTeamLogo: null,
+        winningTeamRemainingPurse: null,
+        unsoldRoundStartedAt: null,
+        unsoldRoundBannerUntil: null,
+        updatedAt: now
+      };
+
+      const batch = writeBatch(db);
+      if (auctionState) {
+        batch.update(doc(db, 'auctionState', auctionId), startStatePayload);
+      } else {
+        batch.set(doc(db, 'auctionState', auctionId), startStatePayload);
+      }
+
+      batch.update(doc(db, 'auctions', auctionId), {
+        status: 'live',
+        round: 'regular',
+        activeSlotNumber: null,
+        updatedAt: now
+      });
+
+      // Optimistic local state update so controls unlock immediately
+      setAuctionState((prev) => ({
+        ...(prev || ({} as AuctionState)),
+        ...(startStatePayload as AuctionState)
+      }));
+      setAuction((prev) => (prev ? { ...prev, status: 'live', updatedAt: now } : prev));
+
+      await batch.commit();
+      flashSuccess('Auction started and unlocked! Release any slot to begin live bidding.');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to start auction');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Admin releases a specific slot (locked until Start Auction is clicked; works for ANY chosen slot, e.g. Slot 3 first)
   const handleReleaseSlot = async (targetSlotNumber: number) => {
     if (!auction) return;
+    if (auctionState?.status !== 'live' && auctionState?.status !== 'paused') {
+      setActionError('Admin panel is locked. Click "Start Auction" first to unlock slot releases.');
+      return;
+    }
+    if (auctionState?.status === 'paused') {
+      setActionError('Auction is paused. Click Resume before releasing a slot.');
+      return;
+    }
     setSubmitting(true);
     setActionError(null);
 
@@ -439,6 +507,14 @@ export function AdminLiveAuctionControl({
   // Start Unsold Player Round explicitly: shows "The Unsold Player Round Will Start" on all screens until Admin releases the first unsold player
   const handleStartUnsoldRound = async () => {
     if (!auction) return;
+    if (auctionState?.status !== 'live') {
+      setActionError(
+        auctionState?.status === 'paused'
+          ? 'Auction is paused. Resume before starting the Unsold Round.'
+          : 'Admin panel is locked. Click "Start Auction" first to unlock controls.'
+      );
+      return;
+    }
     const freshUnsold = players.filter((p) => p.status === 'unsold');
     if (freshUnsold.length === 0) {
       setActionError('There are no unsold players available for the Unsold Round.');
@@ -1100,6 +1176,10 @@ export function AdminLiveAuctionControl({
       : 15;
   const isAuctionCompleted =
     auctionState?.status === 'completed' || auction?.status === 'completed';
+  const isAuctionLocked =
+    !isAuctionCompleted &&
+    auctionState?.status !== 'live' &&
+    auctionState?.status !== 'paused';
 
   return (
     <div className="relative min-h-[100dvh] bg-[#060c16] text-white p-3 sm:p-5 lg:p-6 xl:p-8 overflow-x-clip selection:bg-[#f5d77f] selection:text-[#060c16]">
@@ -1193,6 +1273,18 @@ export function AdminLiveAuctionControl({
             <span>Export Excel</span>
           </button>
 
+          {isAuctionLocked && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleStartAuction}
+              className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-3 sm:px-4 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] text-[#060c16] font-black text-[11px] sm:text-xs uppercase tracking-wider transition-transform active:scale-[0.98] cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0 shadow-md"
+            >
+              <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current shrink-0" />
+              <span>Start Auction</span>
+            </button>
+          )}
+
           {auctionState?.status === 'live' && (
             <button
               onClick={handleTogglePause}
@@ -1213,7 +1305,7 @@ export function AdminLiveAuctionControl({
             </button>
           )}
 
-          {auctionState?.status !== 'completed' && (
+          {!isAuctionCompleted && !isAuctionLocked && (
             <button
               onClick={handleFinishAuction}
               className="h-9 sm:h-10 inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-500/40 text-rose-200 font-bold text-[11px] sm:text-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
@@ -1447,19 +1539,108 @@ export function AdminLiveAuctionControl({
                 </button>
               </div>
             </div>
-          ) : auctionState?.status === 'draft' ||
-          auctionState?.status === 'scheduled' ||
-          !auctionState?.currentPlayerId ? (
+          ) : isAuctionLocked ? (
+            <div className="rounded-3xl bg-gradient-to-b from-[#102342] via-[#0a1526] to-[#060c16] border-2 border-[#f5d77f]/55 p-5 sm:p-8 lg:p-10 space-y-6 shadow-2xl">
+              <div className="text-center space-y-3 max-w-xl mx-auto">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#f5d77f]/15 border border-[#f5d77f]/55 flex items-center justify-center mx-auto shadow-lg">
+                  <Lock className="w-7 h-7 sm:w-8 sm:h-8 text-[#f5d77f]" />
+                </div>
+                <p className="text-[11px] sm:text-xs font-black uppercase tracking-[0.2em] text-[#f5d77f]">
+                  Admin Panel Locked
+                </p>
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight">
+                  Ready to Start Auction
+                </h2>
+                <p className="text-[#c5d3e8] text-xs sm:text-sm leading-relaxed">
+                  All slot releases, player controls, and bidding tools are locked until you click{' '}
+                  <strong className="text-[#fff4c2]">Start Auction</strong>. Once started, every control unlocks immediately so you can release any slot in any order.
+                </p>
+
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    disabled={submitting || slotSummaries.length === 0}
+                    onClick={handleStartAuction}
+                    className="w-full sm:w-auto min-h-[54px] px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] active:scale-[0.98] text-[#060c16] font-black text-base sm:text-lg uppercase tracking-wider inline-flex items-center justify-center gap-2.5 shadow-[0_12px_36px_rgba(245,215,127,0.35)] transition-all cursor-pointer disabled:opacity-45"
+                  >
+                    <Unlock className="w-5 h-5 shrink-0" />
+                    <span>{submitting ? 'Starting...' : 'Start Auction & Unlock Controls'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* LOCKED SLOTS PREVIEW */}
+              {slotSummaries.length === 0 ? (
+                <div className="p-6 rounded-2xl bg-[#060c16] border border-[#162b4a] text-center text-sm text-[#a1b3cb]">
+                  No players found in any slot yet. Add players in Manage Players first.
+                </div>
+              ) : (
+                <div className="space-y-3 pt-2 border-t border-[#162b4a]">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-black uppercase tracking-wider text-[#a1b3cb] inline-flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-[#f5d77f]" />
+                      <span>Slots Locked Until Start ({slotSummaries.length})</span>
+                    </span>
+                    <span className="text-[#a1b3cb] tabular-nums">{players.length} Players Ready</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 opacity-60">
+                    {slotSummaries.map((slot) => {
+                      const hasCustomName =
+                        slot.slotName && slot.slotName !== `Slot ${slot.slotNumber}`;
+                      return (
+                        <div
+                          key={slot.slotNumber}
+                          className="p-4 rounded-2xl border border-[#162b4a] bg-[#060c16] flex flex-col justify-between gap-3"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-[#f5d77f]">
+                                Slot {slot.slotNumber}
+                              </span>
+                              <span className="text-[11px] font-bold text-[#a1b3cb] tabular-nums">
+                                {slot.upcomingCount} ready
+                              </span>
+                            </div>
+                            <h3 className="text-base font-black text-white truncate">
+                              {hasCustomName ? slot.slotName : `Slot ${slot.slotNumber} Pool`}
+                            </h3>
+                          </div>
+                          <button
+                            type="button"
+                            disabled
+                            className="w-full min-h-[42px] px-4 py-2 rounded-xl bg-[#0a1526] border border-[#162b4a] text-[#a1b3cb] text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-not-allowed"
+                          >
+                            <Lock className="w-3.5 h-3.5 shrink-0" />
+                            <span>Locked — Start Auction First</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="pt-3 border-t border-[#162b4a] flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowPreAuctionPhotoManager(true)}
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#060c16] hover:bg-[#10223d] border border-[#f5d77f]/35 text-[#f5d77f] font-bold text-xs inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                >
+                  <ImageIcon className="w-4 h-4 shrink-0" />
+                  <span>Manage Pre-Auction Slides ({auction?.preAuctionPhotos?.length || 0})</span>
+                </button>
+              </div>
+            </div>
+          ) : !auctionState?.currentPlayerId ? (
             <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-5 sm:p-8 lg:p-10 space-y-6 shadow-xl">
               <div className="text-center space-y-2 max-w-xl mx-auto">
                 <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#f5d77f]/15 border border-[#f5d77f]/40 flex items-center justify-center mx-auto">
                   <Layers className="w-6 h-6 sm:w-7 sm:h-7 text-[#f5d77f]" />
                 </div>
                 <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-white">
-                  {auctionState?.slotReleaseStatus === 'awaiting_slot' ||
-                  auctionState?.status === 'live'
+                  {soldPlayersList.length > 0 || unsoldPlayers.length > 0
                     ? 'Slot Complete — Release Next Slot'
-                    : 'Choose Any Slot to Start Auction'}
+                    : 'Auction Unlocked — Choose Any Slot to Release'}
                 </h2>
                 <p className="text-[#a1b3cb] text-xs sm:text-sm leading-relaxed">
                   Only the Admin releases slots and each next player. Pick any slot in any order (for example, release Slot 3 first) — players inside the slot are jumbled and stay under full Admin release control.
@@ -2046,23 +2227,38 @@ export function AdminLiveAuctionControl({
           >
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#162b4a]">
               <h3 className="text-xs font-black uppercase tracking-wider text-[#f5d77f] inline-flex items-center gap-2">
-                <Layers className="w-4 h-4 shrink-0" />
+                {isAuctionLocked ? (
+                  <Lock className="w-4 h-4 shrink-0 text-[#f5d77f]" />
+                ) : (
+                  <Layers className="w-4 h-4 shrink-0" />
+                )}
                 <span>Slot Release Control</span>
               </h3>
               <span className="text-[11px] text-[#a1b3cb] font-semibold tabular-nums">
-                {slotSummaries.length} Slots
+                {isAuctionLocked ? 'Locked' : `${slotSummaries.length} Slots`}
               </span>
             </div>
+
+            {isAuctionLocked && (
+              <div className="p-2.5 rounded-xl bg-[#060c16] border border-[#f5d77f]/30 text-[11px] text-[#c5d3e8] flex items-center gap-2">
+                <Lock className="w-3.5 h-3.5 text-[#f5d77f] shrink-0" />
+                <span>Click <strong className="text-[#fff4c2]">Start Auction</strong> to unlock slot releases.</span>
+              </div>
+            )}
 
             {slotSummaries.length === 0 ? (
               <p className="text-xs text-[#a1b3cb] py-2 text-center">No slots configured yet.</p>
             ) : (
-              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+              <div className={`space-y-2 max-h-64 overflow-y-auto pr-1 ${isAuctionLocked ? 'opacity-60' : ''}`}>
                 {slotSummaries.map((slot) => {
                   const hasCustomName =
                     slot.slotName && slot.slotName !== `Slot ${slot.slotNumber}`;
                   const canRelease =
-                    slot.upcomingCount > 0 && !slot.isActive && !submitting;
+                    !isAuctionLocked &&
+                    !isAuctionCompleted &&
+                    slot.upcomingCount > 0 &&
+                    !slot.isActive &&
+                    !submitting;
 
                   return (
                     <div
@@ -2090,7 +2286,12 @@ export function AdminLiveAuctionControl({
                         </span>
                       </div>
 
-                      {slot.isActive ? (
+                      {isAuctionLocked ? (
+                        <span className="px-2.5 py-1 rounded-lg bg-[#0a1526] border border-[#162b4a] text-[#a1b3cb] font-bold text-[10px] uppercase inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                          <Lock className="w-3 h-3 shrink-0" />
+                          <span>Locked</span>
+                        </span>
+                      ) : slot.isActive ? (
                         <span className="px-2.5 py-1 rounded-lg bg-[#f5d77f] text-[#060c16] font-black text-[10px] uppercase tracking-wider shrink-0 whitespace-nowrap">
                           Live
                         </span>
@@ -2114,7 +2315,7 @@ export function AdminLiveAuctionControl({
               </div>
             )}
 
-            {unsoldPlayers.length > 0 && auctionState?.round !== 'unsold' && (
+            {unsoldPlayers.length > 0 && auctionState?.round !== 'unsold' && !isAuctionLocked && !isAuctionCompleted && (
               <button
                 type="button"
                 disabled={submitting}
@@ -2144,12 +2345,13 @@ export function AdminLiveAuctionControl({
             </div>
 
             {/* ADMIN LIVE SQUAD SIZE CONTROL */}
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#060c16] border border-[#162b4a]">
+            <div className={`flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#060c16] border border-[#162b4a] ${isAuctionLocked ? 'opacity-60' : ''}`}>
               <div className="min-w-0">
-                <span className="text-[10px] font-black uppercase tracking-wider text-[#f5d77f] block">
-                  Squad Size
+                <span className="text-[10px] font-black uppercase tracking-wider text-[#f5d77f] inline-flex items-center gap-1">
+                  {isAuctionLocked && <Lock className="w-3 h-3 shrink-0" />}
+                  <span>Squad Size</span>
                 </span>
-                <span className="text-[11px] text-[#a1b3cb] tabular-nums">
+                <span className="text-[11px] text-[#a1b3cb] tabular-nums block">
                   Max {maxSquadSize} / team
                 </span>
               </div>
@@ -2158,18 +2360,19 @@ export function AdminLiveAuctionControl({
                   type="number"
                   min={1}
                   max={50}
+                  disabled={isAuctionLocked}
                   value={squadSizeDraft}
                   onChange={(e) =>
                     setSquadSizeDraft(Math.max(1, Math.min(50, Number(e.target.value) || 1)))
                   }
                   aria-label="Max squad size per team"
-                  className="w-13 h-8 px-1.5 rounded-lg bg-[#0a1526] border border-[#162b4a] text-center text-white font-black text-xs focus:outline-none focus:border-[#f5d77f] tabular-nums"
+                  className="w-13 h-8 px-1.5 rounded-lg bg-[#0a1526] border border-[#162b4a] text-center text-white font-black text-xs focus:outline-none focus:border-[#f5d77f] tabular-nums disabled:opacity-50 disabled:cursor-not-allowed"
                 />
                 <button
                   type="button"
-                  disabled={savingSquadSize || squadSizeDraft === maxSquadSize}
+                  disabled={isAuctionLocked || savingSquadSize || squadSizeDraft === maxSquadSize}
                   onClick={handleSaveSquadSize}
-                  className="h-8 px-2.5 rounded-lg bg-[#f5d77f] hover:bg-[#fff4c2] disabled:opacity-40 text-[#060c16] font-black text-[11px] uppercase cursor-pointer"
+                  className="h-8 px-2.5 rounded-lg bg-[#f5d77f] hover:bg-[#fff4c2] disabled:opacity-40 text-[#060c16] font-black text-[11px] uppercase cursor-pointer disabled:cursor-not-allowed"
                 >
                   {savingSquadSize ? '...' : 'Set'}
                 </button>

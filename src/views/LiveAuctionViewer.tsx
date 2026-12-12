@@ -942,7 +942,9 @@ export function LiveAuctionViewer({
                 <Radio className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {auctionState?.slotReleaseStatus === 'awaiting_slot'
-                    ? 'Slot Complete — Waiting for Admin to Release Next Slot'
+                    ? soldCount === 0 && unsoldCount === 0
+                      ? 'Auction Live — Waiting for Admin to Release First Slot'
+                      : 'Slot Complete — Waiting for Admin to Release Next Slot'
                     : 'Waiting for Admin to Release Next Player'}
                 </span>
               </div>
@@ -961,12 +963,16 @@ export function LiveAuctionViewer({
                 <Radio className="w-9 h-9 sm:w-10 sm:h-10 text-[#f5d77f] mx-auto" />
                 <h2 className="text-xl sm:text-2xl font-black text-white">
                   {auctionState?.slotReleaseStatus === 'awaiting_slot'
-                    ? 'Slot Completed — Next Slot Pending'
+                    ? soldCount === 0 && unsoldCount === 0
+                      ? 'Auction Live — First Slot Pending'
+                      : 'Slot Completed — Next Slot Pending'
                     : 'Waiting for Admin to Release Next Player'}
                 </h2>
                 <p className="text-[#c5d3e8] text-xs sm:text-sm">
                   {auctionState?.slotReleaseStatus === 'awaiting_slot'
-                    ? 'The current slot is complete. The next slot or Unsold Player Round will begin as soon as the Admin releases it.'
+                    ? soldCount === 0 && unsoldCount === 0
+                      ? 'The auction has started. Live bidding will begin as soon as the Admin releases the first slot.'
+                      : 'The current slot is complete. The next slot or Unsold Player Round will begin as soon as the Admin releases it.'
                     : 'The auction is live. The next player will appear on stage as soon as the Admin releases them.'}
                 </p>
               </div>
