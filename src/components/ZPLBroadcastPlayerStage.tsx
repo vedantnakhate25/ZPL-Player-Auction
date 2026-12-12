@@ -203,9 +203,9 @@ function ZPLBroadcastPlayerStageComponent({
 
   return (
     <div
-      className={`relative w-full max-w-7xl mx-auto rounded-2xl sm:rounded-3xl bg-[#060c16]/95 border border-[#f5d77f]/40 shadow-2xl overflow-hidden flex flex-col justify-between selection:bg-[#f5d77f] selection:text-[#060c16] ${
-        isProjectorMode ? 'h-full flex-1 min-h-0' : ''
-      }`}
+      className={`relative w-full ${
+        isProjectorMode ? 'max-w-[1800px] h-full flex-1 min-h-0' : 'max-w-7xl'
+      } mx-auto rounded-2xl sm:rounded-3xl bg-[#060c16]/95 border border-[#f5d77f]/40 shadow-2xl overflow-hidden flex flex-col justify-between selection:bg-[#f5d77f] selection:text-[#060c16]`}
     >
 
       {/* 1. TOP STEPPED GEOMETRIC ARENA ARCH */}
@@ -276,9 +276,9 @@ function ZPLBroadcastPlayerStageComponent({
       <div
         className={`relative z-10 px-2.5 sm:px-5 md:px-6 ${
           isProjectorMode
-            ? 'py-1.5 gap-3 flex-1 min-h-0'
-            : 'pt-1.5 pb-4 sm:pb-6 gap-4'
-        } flex flex-col lg:flex-row items-stretch w-full max-w-7xl mx-auto`}
+            ? 'py-1.5 gap-3 flex-1 min-h-0 max-w-[1800px]'
+            : 'pt-1.5 pb-4 sm:pb-6 gap-4 max-w-7xl'
+        } flex flex-col lg:flex-row items-stretch w-full mx-auto`}
       >
         {/* LEFT COLUMN: ACTIVE PLAYER PROFILE & HIGHEST BIDDER */}
         <div
@@ -404,7 +404,7 @@ function ZPLBroadcastPlayerStageComponent({
                     <h3
                       className={`${
                         isProjectorMode
-                          ? 'text-xl sm:text-2xl lg:text-2xl xl:text-3xl'
+                          ? 'text-xl sm:text-2xl lg:text-3xl xl:text-4xl 2xl:text-5xl'
                           : 'text-xl sm:text-2xl md:text-3xl lg:text-2xl xl:text-4xl'
                       } font-black text-white uppercase tracking-tight leading-tight break-words`}
                     >
@@ -432,7 +432,7 @@ function ZPLBroadcastPlayerStageComponent({
                     <span
                       className={`${
                         isProjectorMode
-                          ? 'text-xs sm:text-sm md:text-base xl:text-lg'
+                          ? 'text-xs sm:text-sm md:text-base xl:text-xl 2xl:text-2xl'
                           : 'text-[11px] min-[380px]:text-sm sm:text-base lg:text-base xl:text-xl'
                       } font-black text-white tracking-tight leading-none tabular-nums whitespace-nowrap`}
                     >
@@ -448,7 +448,7 @@ function ZPLBroadcastPlayerStageComponent({
                     <span
                       className={`${
                         isProjectorMode
-                          ? 'text-xs sm:text-sm md:text-base xl:text-lg'
+                          ? 'text-xs sm:text-sm md:text-base xl:text-xl 2xl:text-2xl'
                           : 'text-[11px] min-[380px]:text-sm sm:text-base lg:text-base xl:text-xl'
                       } font-black text-[#f5d77f] tracking-tight leading-none truncate max-w-full`}
                       title={slotLabel}
@@ -464,7 +464,7 @@ function ZPLBroadcastPlayerStageComponent({
                     <span
                       className={`${
                         isProjectorMode
-                          ? 'text-xs sm:text-sm md:text-base xl:text-lg'
+                          ? 'text-xs sm:text-sm md:text-base xl:text-xl 2xl:text-2xl'
                           : 'text-[11px] min-[380px]:text-sm sm:text-base lg:text-base xl:text-xl'
                       } font-black tracking-tight leading-none tabular-nums whitespace-nowrap ${
                         isSold ? 'text-emerald-400' : isUnsold ? 'text-rose-400' : 'text-[#fff4c2]'

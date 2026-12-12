@@ -19,7 +19,7 @@ function UnsoldRoundBannerComponent({ auctionState }: UnsoldRoundBannerProps) {
   const [remainingMs, setRemainingMs] = useState<number>(0);
 
   useEffect(() => {
-    if (!isUnsoldRound || !startedAt || startedAt === dismissedKey) {
+    if (!isUnsoldRound || !startedAt || !bannerUntil || startedAt === dismissedKey) {
       setRemainingMs(0);
       return;
     }
@@ -116,7 +116,7 @@ function UnsoldRoundBannerComponent({ auctionState }: UnsoldRoundBannerProps) {
             {/* BIG HEADLINE MESSAGE */}
             <div className="space-y-2 sm:space-y-3">
               <h2 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase tracking-tight leading-[1.08] bg-gradient-to-b from-white via-[#fff4c2] to-[#e0bc50] bg-clip-text text-transparent text-balance">
-                Unsold Player Round Starts
+                The Unsold Player Round Will Start
               </h2>
               <p className="text-xs sm:text-base md:text-lg text-[#c5d3e8] font-semibold max-w-xl mx-auto">
                 {playerCount && playerCount > 0

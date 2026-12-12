@@ -24,6 +24,12 @@ body {
   color: #ffffff;
 }
 
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 @theme {
   /* Premium Light Gold Scale */
   --color-gold-50: #fffdf5;

@@ -12,7 +12,6 @@ import {
 import type { Auction, AuctionState, Team, Player } from '../types/auction';
 import { CelebrationConfetti } from '../components/CelebrationConfetti';
 import { PlayerDecisionPopup } from '../components/PlayerDecisionPopup';
-import { UnsoldRoundBanner } from '../components/UnsoldRoundBanner';
 import { AdminPreAuctionPhotoManager } from '../components/AdminPreAuctionPhotoManager';
 import { AuctionLiveBackdrop } from '../components/AuctionLiveBackdrop';
 import { PlayerAuraBackdrop } from '../components/PlayerAuraBackdrop';
@@ -48,10 +47,7 @@ interface AdminLiveAuctionControlProps {
   onViewResults: () => void;
 }
 
-const AUTO_NEXT_AFTER_DECISION_MS = 7000;
-const UNSOLD_ROUND_BANNER_MS = 20000;
-
-// Keep real-time auctionState docs tiny (<1KB) across 10-20 concurrent devices; viewers resolve base64 media from cached players/teams
+// Keep real-time auctionState docs tiny (<1KB) across 50-60 concurrent devices; viewers resolve base64 media from cached players/teams
 const leanMediaUrl = (url?: string | null): string =>
   url && url.length <= 2048 ? url : '';
 
@@ -118,21 +114,10 @@ export function AdminLiveAuctionControl({
     successTimerRef.current = window.setTimeout(() => setActionSuccess(null), 3000);
   };
 
-  const autoNextTimerRef = useRef<number | null>(null);
-  const handleNextPlayerRef = useRef<(() => Promise<void>) | null>(null);
-
-  const clearAutoNextTimer = () => {
-    if (autoNextTimerRef.current) {
-      window.clearTimeout(autoNextTimerRef.current);
-      autoNextTimerRef.current = null;
-    }
-  };
-
   useEffect(() => {
     return () => {
       if (successTimerRef.current) window.clearTimeout(successTimerRef.current);
       if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
-      clearAutoNextTimer();
     };
   }, []);
 
@@ -315,7 +300,6 @@ export function AdminLiveAuctionControl({
   // Admin releases a specific slot (works to start auction with ANY chosen slot, e.g. Slot 3 first, or release next slot mid-auction)
   const handleReleaseSlot = async (targetSlotNumber: number) => {
     if (!auction) return;
-    clearAutoNextTimer();
     setSubmitting(true);
     setActionError(null);
 
@@ -431,12 +415,20 @@ export function AdminLiveAuctionControl({
         updatedAt: now
       });
 
+      // Optimistic local state update so Admin desk reacts instantly
+      setAuctionState((prev) => ({
+        ...(prev || ({} as AuctionState)),
+        ...(statePayload as AuctionState)
+      }));
+
       await batch.commit();
 
       setBidPoints(firstPlayer.basePoints);
       setSelectedTeamId('');
       latestBidRef.current = { points: firstPlayer.basePoints, teamId: null };
-      flashSuccess(`Released Slot ${targetSlotNumber} (${slotDisplayName}) — players jumbled live.`);
+      flashSuccess(
+        `Released Slot ${targetSlotNumber} (${slotDisplayName}) — click Release Next Player after each decision.`
+      );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to release slot');
     } finally {
@@ -444,10 +436,9 @@ export function AdminLiveAuctionControl({
     }
   };
 
-  // Start / Release Unsold Player Round explicitly (20s full-screen announcement + per-slot shuffle)
+  // Start Unsold Player Round explicitly: shows "The Unsold Player Round Will Start" on all screens until Admin releases the first unsold player
   const handleStartUnsoldRound = async () => {
     if (!auction) return;
-    clearAutoNextTimer();
     const freshUnsold = players.filter((p) => p.status === 'unsold');
     if (freshUnsold.length === 0) {
       setActionError('There are no unsold players available for the Unsold Round.');
@@ -459,25 +450,26 @@ export function AdminLiveAuctionControl({
     try {
       const now = new Date().toISOString();
       const jumbledUnsold = shufflePlayersWithinSlots(freshUnsold);
-      const firstUnsold = jumbledUnsold[0];
-      const bannerUntil = new Date(Date.now() + UNSOLD_ROUND_BANNER_MS).toISOString();
       const batch = writeBatch(db);
 
-      for (const up of jumbledUnsold) {
-        if (up.id === firstUnsold.id) {
-          batch.update(doc(db, 'players', up.id), {
-            status: 'current',
-            round: 'unsold',
-            order: up.order,
-            updatedAt: now
-          });
-        } else {
-          batch.update(doc(db, 'players', up.id), {
-            round: 'unsold',
-            order: up.order,
+      // If a regular slot currently had an undecided 'current' player on stage, return them safely to 'upcoming'
+      if (auctionState?.currentPlayerId && auctionState.playerStatus === 'bidding') {
+        const previousCurrent = players.find((p) => p.id === auctionState.currentPlayerId);
+        if (previousCurrent && previousCurrent.status === 'current') {
+          batch.update(doc(db, 'players', previousCurrent.id), {
+            status: previousCurrent.round === 'unsold' ? 'unsold' : 'upcoming',
             updatedAt: now
           });
         }
+      }
+
+      // Shuffle unsold players within their slots, keeping status 'unsold' until Admin explicitly releases each player
+      for (const up of jumbledUnsold) {
+        batch.update(doc(db, 'players', up.id), {
+          round: 'unsold',
+          order: up.order,
+          updatedAt: now
+        });
       }
 
       const statePayload: Partial<AuctionState> = {
@@ -487,23 +479,18 @@ export function AdminLiveAuctionControl({
         status: 'live',
         round: 'unsold',
         activeSlotNumber: null,
-        activeSlotName: 'Unsold Recall',
+        activeSlotName: 'Unsold Player Round',
         slotReleaseStatus: 'unsold_round',
-        currentPlayerId: firstUnsold.id,
-        currentPlayerName: firstUnsold.name,
-        currentPlayerRole: firstUnsold.role,
-        currentPlayerPhoto: leanMediaUrl(firstUnsold.photoUrl),
-        currentPlayerBasePoints: firstUnsold.basePoints,
-        currentPlayerSlotNumber: firstUnsold.slotNumber || 1,
-        currentPlayerSlotName: firstUnsold.slotName || 'Unsold Recall',
-        playerStatus: 'bidding',
-        currentBidPoints: firstUnsold.basePoints,
+        currentPlayerId: null,
+        currentPlayerSlotName: 'Unsold Player Round',
+        playerStatus: 'idle',
+        currentBidPoints: 0,
         winningTeamId: null,
         winningTeamName: null,
         winningTeamLogo: null,
         winningTeamRemainingPurse: null,
         unsoldRoundStartedAt: now,
-        unsoldRoundBannerUntil: bannerUntil,
+        unsoldRoundBannerUntil: null,
         unsoldRoundPlayerCount: jumbledUnsold.length,
         updatedAt: now
       };
@@ -521,11 +508,18 @@ export function AdminLiveAuctionControl({
         updatedAt: now
       });
 
+      // Optimistic local state update so Admin sees the Unsold Round Waiting Control immediately
+      setAuctionState((prev) => ({
+        ...(prev || ({} as AuctionState)),
+        ...(statePayload as AuctionState)
+      }));
+
       await batch.commit();
-      setBidPoints(firstUnsold.basePoints);
       setSelectedTeamId('');
-      latestBidRef.current = { points: firstUnsold.basePoints, teamId: null };
-      flashSuccess('Unsold Player Round Starts! Announcement live for 20 seconds.');
+      latestBidRef.current = { points: 50, teamId: null };
+      flashSuccess(
+        'All screens now show "The Unsold Player Round Will Start". Click Release First Unsold Player whenever you are ready.'
+      );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to start Unsold Round');
     } finally {
@@ -732,7 +726,7 @@ export function AdminLiveAuctionControl({
         updatedAt: now
       });
 
-      batch.update(doc(db, 'auctionState', auctionId), {
+      const soldStateUpdate: Partial<AuctionState> = {
         playerStatus: 'sold',
         currentBidPoints: finalPoints,
         winningTeamId: winningTeam.id,
@@ -745,21 +739,21 @@ export function AdminLiveAuctionControl({
         lastSoldTeamName: winningTeam.name,
         lastSoldTeamLogo: leanMediaUrl(winningTeam.logoUrl),
         updatedAt: now
-      });
+      };
+
+      batch.update(doc(db, 'auctionState', auctionId), soldStateUpdate);
+
+      // Optimistic local state update — stage stays on decided player until Admin explicitly clicks Release Next Player
+      setAuctionState((prev) => (prev ? { ...prev, ...soldStateUpdate } : prev));
 
       await batch.commit();
 
       setShowCelebration(true);
       if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
       celebrationTimerRef.current = window.setTimeout(() => setShowCelebration(false), 3800);
-      flashSuccess(`${currentPlayer.name} SOLD to ${winningTeam.name} for ${finalPoints} PTS. Next player arriving automatically...`);
-
-      // Automatically bring the next player on stage right after the 7s Sold popup completes
-      clearAutoNextTimer();
-      autoNextTimerRef.current = window.setTimeout(() => {
-        autoNextTimerRef.current = null;
-        handleNextPlayerRef.current?.();
-      }, AUTO_NEXT_AFTER_DECISION_MS);
+      flashSuccess(
+        `${currentPlayer.name} SOLD to ${winningTeam.name} for ${finalPoints} PTS. Click Release Next Player when ready.`
+      );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to mark player sold');
     } finally {
@@ -767,7 +761,7 @@ export function AdminLiveAuctionControl({
     }
   };
 
-  // Mark UNSOLD (single atomic batch commit)
+  // Mark UNSOLD (single atomic batch commit — no auto-advance; Admin releases next player)
   const handleMarkUnsold = async () => {
     if (!currentPlayer || !auctionState) return;
 
@@ -791,7 +785,7 @@ export function AdminLiveAuctionControl({
         updatedAt: now
       });
 
-      batch.update(doc(db, 'auctionState', auctionId), {
+      const unsoldStateUpdate: Partial<AuctionState> = {
         playerStatus: 'unsold',
         winningTeamId: null,
         winningTeamName: null,
@@ -801,17 +795,17 @@ export function AdminLiveAuctionControl({
         lastUnsoldPlayerRole: currentPlayer.role,
         lastUnsoldBasePoints: currentPlayer.basePoints,
         updatedAt: now
-      });
+      };
+
+      batch.update(doc(db, 'auctionState', auctionId), unsoldStateUpdate);
+
+      // Optimistic local state update — stage stays on decided player until Admin explicitly clicks Release Next Player
+      setAuctionState((prev) => (prev ? { ...prev, ...unsoldStateUpdate } : prev));
 
       await batch.commit();
-      flashSuccess(`${currentPlayer.name} marked UNSOLD. Next player arriving automatically...`);
-
-      // Automatically bring the next player on stage right after the 7s Unsold popup completes
-      clearAutoNextTimer();
-      autoNextTimerRef.current = window.setTimeout(() => {
-        autoNextTimerRef.current = null;
-        handleNextPlayerRef.current?.();
-      }, AUTO_NEXT_AFTER_DECISION_MS);
+      flashSuccess(
+        `${currentPlayer.name} marked UNSOLD. Click Release Next Player when ready.`
+      );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to mark player unsold');
     } finally {
@@ -819,13 +813,11 @@ export function AdminLiveAuctionControl({
     }
   };
 
-  // Advance to Next Player within the currently Admin-Released Slot (never auto-releases another slot)
+  // Admin-only Release Next Player (within the currently released slot or Unsold Round — never auto-advances)
   const handleNextPlayer = async () => {
-    clearAutoNextTimer();
-
     if (auctionState?.status === 'paused' || auctionState?.status === 'completed') {
       if (auctionState?.status === 'paused') {
-        setActionError('Auction is paused. Resume before advancing to next player.');
+        setActionError('Auction is paused. Resume before releasing the next player.');
       }
       return;
     }
@@ -861,7 +853,7 @@ export function AdminLiveAuctionControl({
             updatedAt: now
           });
 
-          batch.update(doc(db, 'auctionState', auctionId), {
+          const nextStateUpdate: Partial<AuctionState> = {
             activeSlotNumber: nextPlayerInSlot.slotNumber || 1,
             activeSlotName: slotLabel,
             slotReleaseStatus: 'slot_active',
@@ -879,49 +871,55 @@ export function AdminLiveAuctionControl({
             winningTeamLogo: null,
             winningTeamRemainingPurse: null,
             updatedAt: now
-          });
+          };
+
+          batch.update(doc(db, 'auctionState', auctionId), nextStateUpdate);
+          setAuctionState((prev) => (prev ? { ...prev, ...nextStateUpdate } : prev));
 
           await batch.commit();
           setBidPoints(nextPlayerInSlot.basePoints);
           setSelectedTeamId('');
           latestBidRef.current = { points: nextPlayerInSlot.basePoints, teamId: null };
+          flashSuccess(`Released ${nextPlayerInSlot.name} onto the auction stage.`);
         } else {
-          // Active slot finished! Check if other unreleased slots still have upcoming players
+          // Active slot finished — ALWAYS pause on Slot Release Control so Admin decides next slot, Unsold Round, or Finish
+          const awaitingUpdate: Partial<AuctionState> = {
+            activeSlotNumber: null,
+            activeSlotName: null,
+            slotReleaseStatus: 'awaiting_slot',
+            currentPlayerId: null,
+            playerStatus: 'idle',
+            winningTeamId: null,
+            winningTeamName: null,
+            winningTeamLogo: null,
+            winningTeamRemainingPurse: null,
+            updatedAt: now
+          };
+
+          batch.update(doc(db, 'auctionState', auctionId), awaitingUpdate);
+          batch.update(doc(db, 'auctions', auctionId), {
+            activeSlotNumber: null,
+            updatedAt: now
+          });
+
+          setAuctionState((prev) => (prev ? { ...prev, ...awaitingUpdate } : prev));
+
+          await batch.commit();
+          setSelectedTeamId('');
+
           const hasOtherUnreleasedSlots = players.some((p) => p.status === 'upcoming');
+          const remainingUnsoldCount = players.filter((p) => p.status === 'unsold').length;
 
           if (hasOtherUnreleasedSlots) {
-            // Pause stage and wait for Admin to pick & release the next slot
-            batch.update(doc(db, 'auctionState', auctionId), {
-              activeSlotNumber: null,
-              activeSlotName: null,
-              slotReleaseStatus: 'awaiting_slot',
-              currentPlayerId: null,
-              playerStatus: 'idle',
-              winningTeamId: null,
-              winningTeamName: null,
-              winningTeamLogo: null,
-              winningTeamRemainingPurse: null,
-              updatedAt: now
-            });
-
-            batch.update(doc(db, 'auctions', auctionId), {
-              activeSlotNumber: null,
-              updatedAt: now
-            });
-
-            await batch.commit();
-            setSelectedTeamId('');
-            flashSuccess('Current slot completed! Select and release the next slot whenever ready.');
+            flashSuccess('Current slot completed! Release the next slot whenever you are ready.');
+          } else if (remainingUnsoldCount > 0) {
+            flashSuccess(
+              `All regular slots completed! Click "Start Unsold Player Round (${remainingUnsoldCount})" whenever you are ready.`
+            );
           } else {
-            const freshUnsold = players.filter((p) => p.status === 'unsold');
-            if (freshUnsold.length > 0) {
-              // All regular slots finished -> start Unsold Player Round with 20s banner
-              setSubmitting(false);
-              await handleStartUnsoldRound();
-              return;
-            } else {
-              await handleFinishAuction();
-            }
+            flashSuccess(
+              'All slots completed! Click "Finish" to complete the auction and download the Excel sheet.'
+            );
           }
         }
       } else {
@@ -941,7 +939,7 @@ export function AdminLiveAuctionControl({
             updatedAt: now
           });
 
-          batch.update(doc(db, 'auctionState', auctionId), {
+          const nextUnsoldUpdate: Partial<AuctionState> = {
             round: 'unsold',
             slotReleaseStatus: 'unsold_round',
             currentPlayerId: nextUnsold.id,
@@ -950,7 +948,7 @@ export function AdminLiveAuctionControl({
             currentPlayerPhoto: leanMediaUrl(nextUnsold.photoUrl),
             currentPlayerBasePoints: nextUnsold.basePoints,
             currentPlayerSlotNumber: nextUnsold.slotNumber || 1,
-            currentPlayerSlotName: nextUnsold.slotName || 'Unsold Recall',
+            currentPlayerSlotName: nextUnsold.slotName || 'Unsold Player Round',
             playerStatus: 'bidding',
             currentBidPoints: nextUnsold.basePoints,
             winningTeamId: null,
@@ -958,14 +956,20 @@ export function AdminLiveAuctionControl({
             winningTeamLogo: null,
             winningTeamRemainingPurse: null,
             updatedAt: now
-          });
+          };
+
+          batch.update(doc(db, 'auctionState', auctionId), nextUnsoldUpdate);
+          setAuctionState((prev) => (prev ? { ...prev, ...nextUnsoldUpdate } : prev));
 
           await batch.commit();
           setBidPoints(nextUnsold.basePoints);
           setSelectedTeamId('');
           latestBidRef.current = { points: nextUnsold.basePoints, teamId: null };
+          flashSuccess(`Released ${nextUnsold.name} (Unsold Round) onto the stage.`);
         } else {
-          await updateDoc(doc(db, 'auctionState', auctionId), {
+          const unsoldDoneUpdate: Partial<AuctionState> = {
+            round: 'regular',
+            slotReleaseStatus: 'awaiting_slot',
             currentPlayerId: null,
             playerStatus: 'idle',
             winningTeamId: null,
@@ -973,26 +977,35 @@ export function AdminLiveAuctionControl({
             winningTeamLogo: null,
             winningTeamRemainingPurse: null,
             updatedAt: now
+          };
+
+          batch.update(doc(db, 'auctionState', auctionId), unsoldDoneUpdate);
+          batch.update(doc(db, 'auctions', auctionId), {
+            round: 'regular',
+            activeSlotNumber: null,
+            updatedAt: now
           });
-          flashSuccess('All players in the unsold pool have been processed. Click Finish to end the auction and download the Excel sheet.');
+          setAuctionState((prev) => (prev ? { ...prev, ...unsoldDoneUpdate } : prev));
+
+          await batch.commit();
+          flashSuccess(
+            'All players in this unsold round have been processed. Start another Unsold Round or click Finish to download Excel.'
+          );
         }
       }
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to advance to next player');
+      setActionError(err instanceof Error ? err.message : 'Failed to release next player');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Always keep ref pointing to freshest handleNextPlayer closure for auto-advance timer
-  handleNextPlayerRef.current = handleNextPlayer;
-
   // Pause / Resume (atomic batch)
   const handleTogglePause = async () => {
     if (!auctionState) return;
-    clearAutoNextTimer();
     const newStatus = auctionState.status === 'live' ? 'paused' : 'live';
     const now = new Date().toISOString();
+    setAuctionState((prev) => (prev ? { ...prev, status: newStatus, updatedAt: now } : prev));
     try {
       const batch = writeBatch(db);
       batch.update(doc(db, 'auctionState', auctionId), { status: newStatus, updatedAt: now });
@@ -1005,11 +1018,9 @@ export function AdminLiveAuctionControl({
 
   // Finish Auction (atomic batch + immediate full Excel export from Admin Panel)
   const handleFinishAuction = async () => {
-    clearAutoNextTimer();
     try {
       const now = new Date().toISOString();
-      const batch = writeBatch(db);
-      batch.update(doc(db, 'auctionState', auctionId), {
+      const completedUpdate: Partial<AuctionState> = {
         status: 'completed',
         currentPlayerId: null,
         playerStatus: 'idle',
@@ -1018,7 +1029,10 @@ export function AdminLiveAuctionControl({
         winningTeamLogo: null,
         winningTeamRemainingPurse: null,
         updatedAt: now
-      });
+      };
+      setAuctionState((prev) => (prev ? { ...prev, ...completedUpdate } : prev));
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'auctionState', auctionId), completedUpdate);
       batch.update(doc(db, 'auctions', auctionId), { status: 'completed', updatedAt: now });
       await batch.commit();
 
@@ -1094,7 +1108,6 @@ export function AdminLiveAuctionControl({
       />
       <CelebrationConfetti active={showCelebration} />
       <PlayerDecisionPopup auctionState={auctionState} teams={teams} players={players} />
-      <UnsoldRoundBanner auctionState={auctionState} />
 
       {/* TOP HEADER */}
       <header className="relative z-10 max-w-7xl mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-[#162b4a]">
@@ -1390,6 +1403,50 @@ export function AdminLiveAuctionControl({
                 )}
               </div>
             </div>
+          ) : auctionState?.round === 'unsold' &&
+            auctionState?.slotReleaseStatus === 'unsold_round' &&
+            !auctionState?.currentPlayerId ? (
+            <div className="rounded-3xl bg-gradient-to-b from-[#102342] via-[#0a1526] to-[#060c16] border-2 border-[#f5d77f]/65 p-5 sm:p-8 lg:p-10 space-y-6 shadow-2xl text-center">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#f5d77f]/15 border border-[#f5d77f]/55 text-[#f5d77f] text-[11px] sm:text-xs font-black uppercase tracking-widest mx-auto">
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Live on Mobile, Tablet, Laptop, TV &amp; Projector</span>
+              </div>
+
+              <div className="space-y-2.5 max-w-2xl mx-auto">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black uppercase tracking-tight bg-gradient-to-b from-white via-[#fff4c2] to-[#e0bc50] bg-clip-text text-transparent">
+                  The Unsold Player Round Will Start
+                </h2>
+                <p className="text-xs sm:text-sm text-[#c5d3e8] leading-relaxed">
+                  All connected screens are currently displaying{' '}
+                  <strong className="text-[#fff4c2]">&ldquo;The Unsold Player Round Will Start&rdquo;</strong>.{' '}
+                  {unsoldPlayers.length > 0
+                    ? `${unsoldPlayers.length} unsold ${unsoldPlayers.length === 1 ? 'player is' : 'players are'} shuffled and waiting for you to release them one by one.`
+                    : 'No unsold players remain.'}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">
+                {unsoldPlayers.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={submitting || auctionState.status === 'paused'}
+                    onClick={handleNextPlayer}
+                    className="min-h-[52px] px-7 py-3 rounded-2xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] active:scale-[0.98] text-[#060c16] font-black text-sm sm:text-base uppercase tracking-wider inline-flex items-center justify-center gap-2.5 shadow-xl transition-all cursor-pointer disabled:opacity-45"
+                  >
+                    <Play className="w-5 h-5 fill-current shrink-0" />
+                    <span>Release First Unsold Player</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleFinishAuction}
+                  className="min-h-[52px] px-5 py-3 rounded-2xl bg-[#060c16] hover:bg-rose-950/75 border border-rose-500/45 text-rose-200 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <StopCircle className="w-4 h-4 shrink-0" />
+                  <span>Finish Auction &amp; Export Excel</span>
+                </button>
+              </div>
+            </div>
           ) : auctionState?.status === 'draft' ||
           auctionState?.status === 'scheduled' ||
           !auctionState?.currentPlayerId ? (
@@ -1405,7 +1462,7 @@ export function AdminLiveAuctionControl({
                     : 'Choose Any Slot to Start Auction'}
                 </h2>
                 <p className="text-[#a1b3cb] text-xs sm:text-sm leading-relaxed">
-                  Only the Admin releases slots. Pick any slot in any order (for example, release Slot 3 first). Players inside the released slot are jumbled automatically and advance one by one until that slot finishes.
+                  Only the Admin releases slots and each next player. Pick any slot in any order (for example, release Slot 3 first) — players inside the slot are jumbled and stay under full Admin release control.
                 </p>
               </div>
 
@@ -1484,17 +1541,29 @@ export function AdminLiveAuctionControl({
                     type="button"
                     disabled={submitting}
                     onClick={handleStartUnsoldRound}
-                    className="min-h-[42px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
                   >
                     <RotateCcw className="w-4 h-4 shrink-0" />
                     <span>Start Unsold Player Round ({unsoldPlayers.length})</span>
                   </button>
                 )}
 
+                {upcomingPlayers.length === 0 && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={handleFinishAuction}
+                    className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <FileSpreadsheet className="w-4 h-4 shrink-0" />
+                    <span>Finish Auction &amp; Download Excel</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setShowPreAuctionPhotoManager(true)}
-                  className="min-h-[42px] px-4 py-2 rounded-xl bg-[#060c16] hover:bg-[#10223d] border border-[#f5d77f]/35 text-[#f5d77f] font-bold text-xs inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                  className="min-h-[44px] px-4 py-2 rounded-xl bg-[#060c16] hover:bg-[#10223d] border border-[#f5d77f]/35 text-[#f5d77f] font-bold text-xs inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                 >
                   <ImageIcon className="w-4 h-4 shrink-0" />
                   <span>Manage Pre-Auction Slides ({auction?.preAuctionPhotos?.length || 0})</span>
@@ -1536,10 +1605,10 @@ export function AdminLiveAuctionControl({
                 </span>
               </div>
 
-              {/* SOLD / UNSOLD CONFIRMATION STRIP */}
+              {/* SOLD / UNSOLD CONFIRMATION STRIP WITH ADMIN-ONLY RELEASE NEXT PLAYER BUTTON */}
               {auctionState.playerStatus === 'sold' && (
-                <div className="p-3.5 rounded-2xl bg-emerald-950/75 border border-emerald-500/60 text-center">
-                  <p className="text-sm sm:text-base font-black text-white uppercase">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-950/75 border border-emerald-500/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <p className="text-sm sm:text-base font-black text-white uppercase text-center sm:text-left">
                     {(currentPlayer?.name || auctionState.currentPlayerName)?.toUpperCase()} SOLD TO{' '}
                     <span className="text-emerald-300">
                       {(auctionState.winningTeamName || 'Winning Team')?.toUpperCase()}
@@ -1549,14 +1618,32 @@ export function AdminLiveAuctionControl({
                       {auctionState.currentBidPoints} PTS
                     </span>
                   </p>
+                  <button
+                    type="button"
+                    disabled={submitting || auctionState.status === 'paused'}
+                    onClick={handleNextPlayer}
+                    className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] active:scale-[0.98] text-[#060c16] font-black text-xs sm:text-sm uppercase tracking-wider inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-45 whitespace-nowrap shadow-md"
+                  >
+                    <span>Release Next Player</span>
+                    <SkipForward className="w-4 h-4 fill-current shrink-0" />
+                  </button>
                 </div>
               )}
 
               {auctionState.playerStatus === 'unsold' && (
-                <div className="p-3.5 rounded-2xl bg-rose-950/75 border border-rose-500/60 text-center">
-                  <p className="text-sm sm:text-base font-black text-white uppercase">
+                <div className="p-3.5 sm:p-4 rounded-2xl bg-rose-950/75 border border-rose-500/60 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <p className="text-sm sm:text-base font-black text-white uppercase text-center sm:text-left">
                     {(currentPlayer?.name || auctionState.currentPlayerName)?.toUpperCase()} &middot; UNSOLD
                   </p>
+                  <button
+                    type="button"
+                    disabled={submitting || auctionState.status === 'paused'}
+                    onClick={handleNextPlayer}
+                    className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] active:scale-[0.98] text-[#060c16] font-black text-xs sm:text-sm uppercase tracking-wider inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-45 whitespace-nowrap shadow-md"
+                  >
+                    <span>Release Next Player</span>
+                    <SkipForward className="w-4 h-4 fill-current shrink-0" />
+                  </button>
                 </div>
               )}
 
@@ -1931,9 +2018,13 @@ export function AdminLiveAuctionControl({
                   type="button"
                   onClick={handleNextPlayer}
                   disabled={submitting || auctionState.status === 'paused'}
-                  className="min-h-[50px] sm:min-h-[52px] py-3 px-3.5 rounded-2xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] active:scale-[0.98] text-[#060c16] font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+                  className={`min-h-[50px] sm:min-h-[52px] py-3 px-3.5 rounded-2xl bg-gradient-to-r from-[#fff4c2] via-[#f5d77f] to-[#e0bc50] hover:from-white hover:to-[#f5d77f] active:scale-[0.98] text-[#060c16] font-black text-sm sm:text-base flex items-center justify-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap ${
+                    auctionState.playerStatus === 'sold' || auctionState.playerStatus === 'unsold'
+                      ? 'ring-2 ring-white/80 shadow-[0_0_24px_rgba(245,215,127,0.45)]'
+                      : ''
+                  }`}
                 >
-                  <span>NEXT PLAYER</span>
+                  <span>RELEASE NEXT PLAYER</span>
                   <SkipForward className="w-5 h-5 fill-current shrink-0" />
                 </button>
               </div>

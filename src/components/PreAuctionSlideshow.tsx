@@ -4,7 +4,6 @@ import type { Auction, Team, PreAuctionPhoto } from '../types/auction';
 import {
   Shield,
   Sparkles,
-  Calendar,
   Instagram,
   Facebook,
   ExternalLink,
@@ -91,44 +90,6 @@ function PreAuctionSlideshowComponent({
           : 'max-w-5xl mx-auto space-y-4'
       } animate-in fade-in duration-300`}
     >
-      {/* TOP COUNTDOWN / PRE-AUCTION HEADER */}
-      {!isProjectorMode && (
-        <div className="rounded-3xl bg-[#0a1526] border border-[#f5d77f]/25 p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-[#060c16] border border-[#f5d77f]/40 shadow-xs">
-              <Trophy className="w-6 h-6 text-[#f5d77f] drop-shadow-[0_0_8px_rgba(245,215,127,0.5)]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#fae29c] via-[#f5d77f] to-[#e0bc50] text-[#060c16] text-[10px] font-black uppercase tracking-wider">
-                  <Sparkles className="w-3 h-3 text-[#060c16]" />
-                  <span>Pre-Auction Broadcast</span>
-                </span>
-                <span className="text-xs font-bold text-[#f5d77f]">
-                  Starts Soon
-                </span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-black text-white mt-0.5">
-                {auction.name}
-              </h2>
-            </div>
-          </div>
-
-          {/* SCHEDULE BADGE */}
-          <div className="flex items-center gap-3 bg-[#060c16] border border-[#13243f] px-4 py-2 rounded-2xl shadow-sm self-start sm:self-auto">
-            <Calendar className="w-4 h-4 text-[#f5d77f] shrink-0" />
-            <div className="text-xs">
-              <span className="text-[#a1b3cb] font-semibold block">
-                Scheduled Live Time
-              </span>
-              <span className="font-black text-white">
-                {auction.date} &bull; {auction.time}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* MAIN CAROUSEL SHOWCASE */}
       <div
         className={`relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#0a1526]/90 via-[#060c16]/88 to-[#0a1526]/90 border border-[#f5d77f]/35 shadow-2xl ${
